@@ -1,0 +1,274 @@
+// node --test scripts/faq-core.test.mjs
+// Generatore delle pagine FAQ (incomune.app/faq/): funzioni pure, provate con
+// due voci finte scritte qui e coi file veri del sito (solo letti).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import {
+  aggiornaSitemap,
+  aggiungiLinkFooter,
+  erroriTesto,
+  renderIndice,
+  renderPagina,
+  urlFaq,
+} from './faq-core.mjs';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const leggi = (p) => readFileSync(root + p, 'utf8');
+
+/** @type {import('./faq-core.mjs').Voce[]} */
+const VOCI = [
+  {
+    n: 13,
+    gruppo: 'gestori',
+    nome: 'rivendica-scheda',
+    domanda: 'Come rivendico la scheda della mia attività?',
+    risposta: 'Dalla scheda chiedi di gestirla: il team di InComune controlla e ti risponde.',
+    description: 'Come chiedere di gestire la scheda della tua attività su InComune.',
+    passi: [
+      { testo: 'Apri la scheda e scorri in fondo.', img: 'rivendica-scheda-1.jpg', alt: 'La scheda di una attività' },
+      { testo: 'Tocca «Rivendica scheda».', nota: 'Serve un documento.', img: 'rivendica-scheda-2.jpg', alt: 'Il pulsante «Rivendica scheda»' },
+    ],
+  },
+  {
+    n: 3,
+    gruppo: 'tutti',
+    nome: 'orari-cimitero',
+    domanda: 'Quando è aperto il cimitero?',
+    risposta: 'Gli orari sono nella scheda del Comune, sempre aggiornati.',
+    description: 'Dove trovare gli orari del cimitero di Novoli su InComune.',
+    passi: [
+      { testo: 'Apri la scheda del Comune.', img: 'orari-cimitero-1.jpg', alt: 'La scheda del Comune' },
+      { testo: 'Tocca «Cimitero» & leggi <gli orari>.', img: 'orari-cimitero-2.jpg', alt: 'Gli orari "del" cimitero' },
+      { testo: 'Fatto.', img: 'orari-cimitero-3.jpg', alt: 'Orari' },
+    ],
+  },
+];
+const [GESTORI, TUTTI] = VOCI;
+
+const STORE_IOS = 'https://apps.apple.com/app/id6761307454';
+const STORE_ANDROID = 'https://play.google.com/store/apps/details?id=app.incomune';
+const FOOTER_LINK = '<a href="/faq/">Domande frequenti</a>';
+
+const conta = (s, sub) => s.split(sub).length - 1;
+const compatta = (s) => s.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+
+// ----- urlFaq ---------------------------------------------------------------
+
+test('urlFaq: indice e pagina, sempre con la barra finale', () => {
+  assert.equal(urlFaq(), 'https://incomune.app/faq/');
+  assert.equal(urlFaq('orari-cimitero'), 'https://incomune.app/faq/orari-cimitero/');
+});
+
+test('urlFaq: rifiuta nomi che non sono slug', () => {
+  for (const bad of ['', 'Orari', 'orari/cimitero', 'orari cimitero', '-orari', 'orari-', '../x']) {
+    assert.throws(() => urlFaq(bad), undefined, bad);
+  }
+});
+
+// ----- renderPagina ---------------------------------------------------------
+
+test('renderPagina: titolo, h1 tra «», canonical, og:url, indicizzata', () => {
+  const html = renderPagina(TUTTI, VOCI);
+  assert.match(html, /^<!DOCTYPE html>/);
+  assert.ok(html.includes('<h1>«Quando è aperto il cimitero?»</h1>'));
+  assert.ok(html.includes('<title>Quando è aperto il cimitero? | InComune Novoli</title>'));
+  assert.ok(html.includes(`<link rel="canonical" href="${urlFaq('orari-cimitero')}">`));
+  assert.ok(html.includes(`<meta property="og:url" content="${urlFaq('orari-cimitero')}">`));
+  assert.ok(html.includes('<meta property="og:image" content="https://incomune.app/assets/og-image.png">'));
+  assert.ok(html.includes('<meta property="og:image:width" content="1200">'));
+  assert.ok(html.includes('<meta property="og:image:height" content="630">'));
+  assert.ok(html.includes(`<meta name="description" content="${TUTTI.description}">`));
+  assert.ok(!/noindex/i.test(html));
+  assert.ok(html.includes('<link rel="stylesheet" href="/styles.css">'));
+});
+
+test('renderPagina: domanda già tra «» non raddoppia le virgolette', () => {
+  const html = renderPagina({ ...TUTTI, domanda: '«Quando è aperto il cimitero?»' }, VOCI);
+  assert.ok(html.includes('<h1>«Quando è aperto il cimitero?»</h1>'));
+  assert.ok(html.includes('<title>Quando è aperto il cimitero? | InComune Novoli</title>'));
+});
+
+test('renderPagina: una immagine per passo, con width, height e alt', () => {
+  const html = renderPagina(TUTTI, VOCI);
+  const imgs = [...html.matchAll(/<img src="\/faq\/img\/([^"]+)" width="540" height="1056" alt="([^"]*)"/g)];
+  assert.deepEqual(imgs.map((m) => m[1]), TUTTI.passi.map((p) => p.img));
+  assert.equal(imgs[1][2], 'Gli orari &quot;del&quot; cimitero');
+  // Ogni <img> della pagina ha le dimensioni (niente salti nel browser interno di WhatsApp).
+  for (const tag of html.match(/<img\b[^>]*>/g)) {
+    assert.match(tag, /\bwidth="\d+"/, tag);
+    assert.match(tag, /\bheight="\d+"/, tag);
+    assert.match(tag, /\balt="/, tag);
+  }
+});
+
+test('renderPagina: passi numerati e nota facoltativa', () => {
+  const html = renderPagina(GESTORI, VOCI);
+  assert.equal(conta(html, '<li class="step">'), 2);
+  assert.ok(html.includes('<span class="n">1</span>'));
+  assert.ok(html.includes('<span class="n">2</span>'));
+  assert.ok(html.includes('Serve un documento.'));
+  assert.equal(conta(html, 'class="nota"'), 1);
+});
+
+test('renderPagina: escape HTML dei testi', () => {
+  const html = renderPagina(TUTTI, VOCI);
+  assert.ok(html.includes('Tocca «Cimitero» &amp; leggi &lt;gli orari&gt;.'));
+  assert.ok(!html.includes('<gli orari>'));
+});
+
+test('renderPagina: store, /scarica/, indice, supporto e piè di pagina', () => {
+  const html = renderPagina(TUTTI, VOCI);
+  assert.ok(html.includes(`href="${STORE_IOS}"`));
+  assert.ok(html.includes(`href="${STORE_ANDROID}"`));
+  assert.ok(html.includes('href="/scarica/"'));
+  assert.ok(html.includes('href="/faq/"'));
+  assert.ok(html.includes('href="/supporto/"'));
+  assert.ok(html.includes('Tutte le domande'));
+  assert.ok(html.includes('Serve altro?'));
+  const footer = html.slice(html.indexOf('<footer class="site-footer">'));
+  assert.equal(conta(footer, FOOTER_LINK), 1);
+});
+
+test('renderPagina: pulsanti store uguali a quelli di /scarica/', () => {
+  const scarica = leggi('scarica/index.html');
+  const html = renderPagina(TUTTI, VOCI);
+  const bottoni = scarica.match(/<a class="store-btn"[\s\S]*?<\/a>/g);
+  assert.equal(bottoni.length, 2);
+  const pagina = compatta(html);
+  for (const b of bottoni) assert.ok(pagina.includes(compatta(b)), b.slice(0, 80));
+});
+
+test('renderPagina: kicker col gruppo e il numero', () => {
+  assert.ok(renderPagina(TUTTI, VOCI).includes('<p class="kicker">Per tutti · 3</p>'));
+  assert.ok(renderPagina(GESTORI, VOCI).includes('<p class="kicker">Per chi gestisce · 13</p>'));
+});
+
+test('renderPagina: funziona senza JavaScript', () => {
+  for (const v of VOCI) assert.ok(!/<script/i.test(renderPagina(v, VOCI)), v.nome);
+});
+
+test('renderPagina: rifiuta un gruppo sconosciuto', () => {
+  assert.throws(() => renderPagina({ ...TUTTI, gruppo: 'altri' }, VOCI));
+});
+
+// ----- renderIndice ---------------------------------------------------------
+
+test('renderIndice: un link per voce, in ordine di n, sotto i due gruppi', () => {
+  const html = renderIndice(VOCI);
+  assert.match(html, /^<!DOCTYPE html>/);
+  const hTutti = html.indexOf('<h2>Per tutti</h2>');
+  const hGestori = html.indexOf('<h2>Per chi gestisce</h2>');
+  assert.ok(hTutti > 0 && hGestori > hTutti);
+  const aTutti = html.indexOf('href="/faq/orari-cimitero/"');
+  const aGestori = html.indexOf('href="/faq/rivendica-scheda/"');
+  assert.ok(aTutti > hTutti && aTutti < hGestori, 'orari-cimitero sotto «Per tutti»');
+  assert.ok(aGestori > hGestori, 'rivendica-scheda sotto «Per chi gestisce»');
+  assert.equal(conta(html, 'href="/faq/orari-cimitero/"'), 1);
+  assert.equal(conta(html, 'href="/faq/rivendica-scheda/"'), 1);
+});
+
+test('renderIndice: ordine di n anche dentro un gruppo', () => {
+  const altra = { ...TUTTI, n: 1, nome: 'raccolta-differenziata', domanda: 'Che giorno passa l’umido?' };
+  const html = renderIndice([TUTTI, GESTORI, altra]);
+  assert.ok(html.indexOf('/faq/raccolta-differenziata/') < html.indexOf('/faq/orari-cimitero/'));
+});
+
+test('renderIndice: canonical, supporto, indicizzata, senza JavaScript', () => {
+  const html = renderIndice(VOCI);
+  assert.ok(html.includes('<link rel="canonical" href="https://incomune.app/faq/">'));
+  assert.ok(html.includes('<meta property="og:url" content="https://incomune.app/faq/">'));
+  assert.ok(html.includes('<h1>Domande frequenti</h1>'));
+  assert.ok(html.includes('href="/supporto/"'));
+  assert.ok(!/noindex/i.test(html));
+  assert.ok(!/<script/i.test(html));
+  const footer = html.slice(html.indexOf('<footer class="site-footer">'));
+  assert.equal(conta(footer, FOOTER_LINK), 1);
+});
+
+// ----- aggiornaSitemap ------------------------------------------------------
+
+const URLS = [urlFaq(), ...VOCI.map((v) => urlFaq(v.nome))];
+const togliAggiunte = (xml) =>
+  xml.split(/(?<=\n)/).filter((riga) => !URLS.some((u) => riga.includes(`<loc>${u}</loc>`))).join('');
+
+test('aggiornaSitemap: ogni URL una volta, righe esistenti intatte', () => {
+  const xml = leggi('sitemap.xml');
+  const out = aggiornaSitemap(xml, URLS);
+  for (const u of URLS) assert.equal(conta(out, `<loc>${u}</loc>`), 1, u);
+  assert.equal(togliAggiunte(out), xml);
+  assert.ok(out.trimEnd().endsWith('</urlset>'));
+  // Stesso stile delle righe che ci sono: due spazi, una <url> per riga, stessi a capo.
+  const eol = xml.includes('\r\n') ? '\r\n' : '\n';
+  assert.ok(out.includes(`  <url><loc>${urlFaq()}</loc></url>${eol}`));
+});
+
+test('aggiornaSitemap: idempotente, anche con URL ripetuti in ingresso', () => {
+  const xml = leggi('sitemap.xml');
+  const una = aggiornaSitemap(xml, URLS);
+  assert.equal(aggiornaSitemap(una, URLS), una);
+  assert.equal(aggiornaSitemap(xml, [...URLS, ...URLS]), una);
+  assert.equal(aggiornaSitemap(xml, []), xml);
+});
+
+test('aggiornaSitemap: lastmod solo sulle URL aggiunte da questa chiamata', () => {
+  const xml = leggi('sitemap.xml');
+  const prima = aggiornaSitemap(xml, [urlFaq()], '2026-11-30');
+  assert.ok(prima.includes(`<url><loc>${urlFaq()}</loc><lastmod>2026-11-30</lastmod></url>`));
+  const dopo = aggiornaSitemap(prima, URLS, '2026-12-01');
+  assert.ok(dopo.includes(`<url><loc>${urlFaq()}</loc><lastmod>2026-11-30</lastmod></url>`));
+  assert.ok(dopo.includes(`<url><loc>${urlFaq('orari-cimitero')}</loc><lastmod>2026-12-01</lastmod></url>`));
+  assert.ok(dopo.includes('<url><loc>https://incomune.app/supporto/</loc></url>'));
+  assert.equal(togliAggiunte(dopo), xml);
+  assert.throws(() => aggiornaSitemap(xml, URLS, '30/11/2026'));
+});
+
+// ----- aggiungiLinkFooter ---------------------------------------------------
+
+const CON_APP = [
+  'index.html',
+  'accessibilita/index.html',
+  'elimina-account/index.html',
+  'informativa-entita/index.html',
+  'privacy-policy/index.html',
+  'supporto/index.html',
+  'termini/index.html',
+];
+
+for (const file of CON_APP) {
+  test(`aggiungiLinkFooter: ${file}`, () => {
+    const html = leggi(file);
+    const out = aggiungiLinkFooter(html);
+    assert.equal(conta(out, FOOTER_LINK), 1);
+    // Subito dopo «Supporto», dentro la colonna App.
+    const col = out.match(/<div class="site-footer__col">\s*<h4>App<\/h4>[\s\S]*?<\/div>/)[0];
+    assert.match(col, /<a href="\/supporto\/">Supporto<\/a>\r?\n[ \t]*<a href="\/faq\/">Domande frequenti<\/a>/);
+    assert.equal(aggiungiLinkFooter(out), out);
+    assert.equal(out.replace(/[ \t]*<a href="\/faq\/">Domande frequenti<\/a>\r?\n/, ''), html);
+  });
+}
+
+test('aggiungiLinkFooter: pagina senza colonna App resta invariata', () => {
+  const html = leggi('scarica/index.html');
+  assert.equal(aggiungiLinkFooter(html), html);
+});
+
+// ----- erroriTesto ----------------------------------------------------------
+
+test('erroriTesto: trova em dash, luogo, orari, numeri lunghi', () => {
+  assert.ok(erroriTesto('Passa alle 7:30 — chiama 3331234567 al luogo').length >= 4);
+});
+
+test('erroriTesto: 4 dicembre e parole interne', () => {
+  assert.ok(erroriTesto('Ci vediamo il 4 dicembre').length >= 1);
+  for (const s of ['Un test veloce', 'nel ledger', 'la fixture', 'user4@', 'pageadmin', "con l'account di prova"]) {
+    assert.ok(erroriTesto(s).length >= 1, s);
+  }
+  assert.ok(erroriTesto('alle 18.00').length >= 1);
+});
+
+test('erroriTesto: testo pulito', () => {
+  assert.deepEqual(erroriTesto('Apri la scheda del Comune.'), []);
+  assert.deepEqual(erroriTesto('Tocca «Raccolta differenziata»: trovi la settimana, giorno per giorno.'), []);
+});

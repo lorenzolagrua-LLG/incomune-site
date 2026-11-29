@@ -1,0 +1,407 @@
+// Funzioni pure del generatore delle pagine FAQ (incomune.app/faq/ e
+// incomune.app/faq/<nome>/). Nessun I/O qui: leggere i testi e scrivere i file
+// spetta allo script che le usa, cosi' tutto cio' che decide il contenuto delle
+// pagine si prova con `node --test`.
+
+import { escapeHtml } from './pagine-eventi-core.mjs';
+
+export const SITE_ORIGIN = 'https://incomune.app';
+export const OG_IMAGE = `${SITE_ORIGIN}/assets/og-image.png`;
+export const IMG_WIDTH = 540;
+export const IMG_HEIGHT = 1056;
+export const FOOTER_LINK = '<a href="/faq/">Domande frequenti</a>';
+
+export const GRUPPI = {
+  tutti: 'Per tutti',
+  gestori: 'Per chi gestisce',
+};
+
+/**
+ * Una domanda frequente.
+ * @typedef {{ testo: string, nota?: string, img: string, alt: string }} Passo
+ *   `img` e' il nome del file in `faq/img/` (es. `raccolta-differenziata-1.jpg`), 540 x 1056.
+ * @typedef {{
+ *   n: number,
+ *   gruppo: 'tutti' | 'gestori',
+ *   nome: string,
+ *   domanda: string,
+ *   risposta: string,
+ *   description: string,
+ *   passi: Passo[],
+ * }} Voce
+ */
+
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** URL assoluto dell'indice (senza argomento) o di una pagina, sempre con la barra finale. */
+export function urlFaq(nome) {
+  if (nome === undefined) return `${SITE_ORIGIN}/faq/`;
+  if (typeof nome !== 'string' || !SLUG_RE.test(nome)) throw new Error(`nome FAQ non valido: ${JSON.stringify(nome)}`);
+  return `${SITE_ORIGIN}/faq/${nome}/`;
+}
+
+const pathFaq = (nome) => urlFaq(nome).slice(SITE_ORIGIN.length);
+const senzaVirgolette = (s) => String(s).replace(/[«»]/g, '').trim();
+
+function etichettaGruppo(gruppo) {
+  const e = GRUPPI[gruppo];
+  if (!e) throw new Error(`gruppo FAQ sconosciuto: ${JSON.stringify(gruppo)}`);
+  return e;
+}
+
+const perNumero = (voci) => [...voci].sort((a, b) => a.n - b.n);
+
+// ----- Regole di copy -------------------------------------------------------
+
+const REGOLE = [
+  [/—/, 'em dash (—)'],
+  [/\bluog/i, '«luogo»: si dice «entità» o il nome concreto'],
+  [/4 dicembre/i, 'riferimento al 4 dicembre'],
+  [/\b\d{1,2}[:.]\d{2}\b/, 'orario scritto nel testo'],
+  [/\d{6,}/, 'numero lungo scritto nel testo'],
+  [/\btest\b|ledger|fixture|user4|pageadmin|account di prova/i, 'parola interna'],
+];
+
+/** Errori di copy di un testo (vuoto se il testo va bene). */
+export function erroriTesto(s) {
+  const testo = String(s ?? '');
+  return REGOLE.filter(([re]) => re.test(testo)).map(([re, msg]) => `${msg}: ${testo.match(re)[0]}`);
+}
+
+// ----- Pezzi comuni delle pagine --------------------------------------------
+
+// Stesso markup dei pulsanti di /scarica/ (un test lo confronta col file).
+const STORE_BUTTONS = `      <a class="store-btn" data-store="ios" href="https://apps.apple.com/app/id6761307454" aria-label="Scarica InComune su App Store">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        <span class="store-label"><span class="store-small">Scarica su</span><span class="store-name">App Store</span></span>
+      </a>
+      <a class="store-btn" data-store="android" href="https://play.google.com/store/apps/details?id=app.incomune" aria-label="Scarica InComune su Google Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5v-17c0-.59.34-1.11.84-1.35L13.69 12l-9.85 9.85c-.5-.24-.84-.76-.84-1.35zm13.81-5.38L6.05 21.34l8.49-8.49 2.27 2.27zm.91-.91L19.59 12l-1.87-2.21-2.27 2.27 2.27 2.15zM6.05 2.66l10.76 6.22-2.27 2.27-8.49-8.49z"/></svg>
+        <span class="store-label"><span class="store-small">Scarica su</span><span class="store-name">Google Play</span></span>
+      </a>`;
+
+const CSS = `
+  .faq { --colw: 480px; }
+  .faq .col { width: 100%; max-width: var(--colw); margin-inline: auto; }
+  .sec { padding: 48px 26px; }
+  .sec + .sec { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+  .kicker {
+    font-size: 0.8125rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--terracotta-scuro); margin-bottom: 14px;
+  }
+  .faq h1, .faq h2 {
+    font-family: var(--font-serif); font-weight: 400; letter-spacing: 0; text-wrap: balance;
+  }
+  .faq h1 { font-size: clamp(2.15rem, 1.6rem + 2.4vw, 3rem); line-height: 1.06; }
+  .faq h2 { font-size: 1.75rem; line-height: 1.1; }
+  .big { font-size: 1.25rem; line-height: 1.45; margin-top: 18px; }
+  .soft { color: var(--text-secondary); }
+
+  /* ----- Passi: in colonna sul telefono, affiancati su schermo largo -------- */
+  .steps { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; margin-top: 30px; }
+  .step { min-width: 0; display: flex; flex-direction: column; }
+  .step .n {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--terracotta); color: #fff; font-weight: 800; font-size: 1.25rem;
+  }
+  .step .testo { margin-top: 12px; font-size: 1.25rem; font-weight: 800; line-height: 1.3; }
+  .step .nota { margin-top: 6px; font-size: 1.0625rem; line-height: 1.45; color: var(--text-secondary); }
+  .shot {
+    margin: 18px auto 0; width: min(100%, 250px); aspect-ratio: ${IMG_WIDTH} / ${IMG_HEIGHT};
+    border-radius: 30px; overflow: hidden; background: var(--pill-quieto-sottile);
+    border: 6px solid var(--bruno-seppia); box-shadow: var(--shadow-lg);
+  }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+
+  /* ----- App, indice, supporto -------------------------------------------- */
+  .stores { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .stores .store-btn { justify-content: center; padding-inline: 14px; }
+  .stores .store-name { white-space: nowrap; font-weight: 800; }
+  .more { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-weight: 800; font-size: 1.0625rem; }
+  .faq p a, .faq .more a { color: var(--terracotta-scuro); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ----- Indice ------------------------------------------------------------ */
+  .lista { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+  .lista a {
+    display: flex; gap: 14px; align-items: baseline; padding: 14px 16px;
+    background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-sm);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+    font-size: 1.125rem; font-weight: 800; line-height: 1.35;
+  }
+  .lista a { color: var(--text); }
+  .lista a:hover { color: var(--terracotta-scuro); text-decoration: none; }
+  .lista .num { flex: none; min-width: 1.6em; color: var(--terracotta-scuro); font-variant-numeric: tabular-nums; }
+
+  @media (min-width: 640px) {
+    .stores { flex-direction: row; }
+    .stores .store-btn { flex: 1 1 0; }
+  }
+  @media (min-width: 900px) {
+    .faq.pagina { --colw: 960px; }
+    .faq.pagina .intro { max-width: 640px; }
+    .steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+    /* Testi di lunghezza diversa: gli screen restano allineati in fondo al passo. */
+    .step .shot { margin-top: auto; }
+    .step > p:last-of-type { margin-bottom: 18px; }
+    .stores { max-width: 520px; }
+  }
+`;
+
+function head({ title, description, url }) {
+  const t = escapeHtml(title);
+  const d = escapeHtml(description);
+  return `<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${t} | InComune Novoli</title>
+<meta name="description" content="${d}">
+<link rel="canonical" href="${url}">
+
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F17100">
+
+<meta property="og:title" content="${t}">
+<meta property="og:description" content="${d}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${OG_IMAGE}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preload" href="/assets/fonts/Nunito-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/assets/fonts/Nunito-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/assets/fonts/DMSerifDisplay-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+
+<style>${CSS}</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand-lockup" href="/" aria-label="InComune, home">
+        <img class="logo-mark" src="/assets/logo-in.svg" alt="" width="23" height="30">
+        <span class="wordmark">InComune</span>
+      </a>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/supporto/">Supporto</a>
+      </nav>
+    </div>
+  </header>
+`;
+}
+
+const FOOTER = `
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div style="max-width: 280px;">
+          <a class="brand-lockup" href="/" aria-label="InComune, home">
+            <img class="logo-mark" src="/assets/logo-in.svg" alt="" width="23" height="30">
+            <span class="wordmark">InComune</span>
+          </a>
+          <p class="muted" style="margin-top:12px; font-size: var(--fs-small);">L'app della comunità di Novoli (LE). Fatta nel paese, per il paese.</p>
+        </div>
+        <div class="site-footer__col">
+          <h4>App</h4>
+          <a href="/#funzioni">Cosa fa</a>
+          <a href="/#scarica">Scarica</a>
+          <a href="/supporto/">Supporto</a>
+          ${FOOTER_LINK}
+        </div>
+        <div class="site-footer__col">
+          <h4>Legale</h4>
+          <a href="/privacy-policy/">Privacy</a>
+          <a href="/termini/">Termini</a>
+          <a href="/accessibilita/">Accessibilità</a>
+        </div>
+        <div class="site-footer__col">
+          <h4>Contatti</h4>
+          <a href="mailto:info@incomune.app">info@incomune.app</a>
+          <a href="https://instagram.com/incomune_novoli" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://facebook.com/app.incomune" target="_blank" rel="noopener">Facebook</a>
+        </div>
+      </div>
+      <div class="site-footer__bottom">© 2026 InComune · incomune.app</div>
+    </div>
+  </footer>
+
+</body>
+</html>
+`;
+
+// ----- Pagina di una voce ---------------------------------------------------
+
+function renderPasso(passo, i) {
+  const nota = passo.nota ? `\n          <p class="nota">${escapeHtml(passo.nota)}</p>` : '';
+  return `        <li class="step">
+          <span class="n">${i + 1}</span>
+          <p class="testo">${escapeHtml(passo.testo)}</p>${nota}
+          <div class="shot"><img src="/faq/img/${escapeHtml(passo.img)}" width="${IMG_WIDTH}" height="${IMG_HEIGHT}" alt="${escapeHtml(passo.alt)}"></div>
+        </li>`;
+}
+
+/**
+ * HTML completo di `/faq/<nome>/`.
+ * @param {Voce} voce
+ * @param {Voce[]} tutte tutte le voci, per i link alla domanda prima e dopo
+ */
+export function renderPagina(voce, tutte) {
+  const gruppo = etichettaGruppo(voce.gruppo);
+  const domanda = senzaVirgolette(voce.domanda);
+  const ordinate = perNumero(tutte);
+  const i = ordinate.findIndex((v) => v.nome === voce.nome);
+  const prima = i > 0 ? ordinate[i - 1] : null;
+  const dopo = i >= 0 && i < ordinate.length - 1 ? ordinate[i + 1] : null;
+  const vicina = (v, etichetta) =>
+    v ? `\n        <a href="${pathFaq(v.nome)}">${etichetta}: «${escapeHtml(senzaVirgolette(v.domanda))}»</a>` : '';
+
+  return `${head({ title: domanda, description: voce.description, url: urlFaq(voce.nome) })}
+  <main class="faq pagina">
+    <div class="col">
+    <section class="sec">
+      <div class="intro">
+        <p class="kicker">${gruppo} · ${voce.n}</p>
+        <h1>«${escapeHtml(domanda)}»</h1>
+        <p class="big">${escapeHtml(voce.risposta)}</p>
+      </div>
+      <ol class="steps">
+${voce.passi.map(renderPasso).join('\n')}
+      </ol>
+    </section>
+
+    <section class="sec">
+      <h2>Non hai ancora l'app?</h2>
+      <p class="big soft">InComune è gratis, per iPhone e Android.</p>
+      <div class="stores">
+${STORE_BUTTONS}
+      </div>
+      <p class="big soft">Dal telefono puoi anche aprire <a href="/scarica/">incomune.app/scarica</a>: riconosce da solo quale store ti serve.</p>
+    </section>
+
+    <nav class="sec more" aria-label="Altre domande">
+      <a href="/faq/">← Tutte le domande</a>
+      <a href="/supporto/">Serve altro? Scrivici</a>${vicina(prima, 'Prima')}${vicina(dopo, 'Dopo')}
+    </nav>
+    </div>
+  </main>
+${FOOTER}`;
+}
+
+// ----- Indice ---------------------------------------------------------------
+
+/**
+ * HTML completo di `/faq/`.
+ * @param {Voce[]} tutte
+ */
+export function renderIndice(tutte) {
+  const ordinate = perNumero(tutte);
+  ordinate.forEach((v) => etichettaGruppo(v.gruppo));
+  const gruppi = Object.entries(GRUPPI)
+    .map(([chiave, etichetta]) => {
+      const voci = ordinate.filter((v) => v.gruppo === chiave);
+      if (voci.length === 0) return '';
+      const righe = voci
+        .map(
+          (v) =>
+            `        <li><a href="${pathFaq(v.nome)}"><span class="num">${v.n}</span><span>«${escapeHtml(senzaVirgolette(v.domanda))}»</span></a></li>`,
+        )
+        .join('\n');
+      return `
+    <section class="sec">
+      <h2>${etichetta}</h2>
+      <ul class="lista">
+${righe}
+      </ul>
+    </section>
+`;
+    })
+    .join('');
+
+  return `${head({
+    title: 'Domande frequenti',
+    description: "Le domande più comuni su InComune, l'app di Novoli, con la risposta passo per passo.",
+    url: urlFaq(),
+  })}
+  <main class="faq indice">
+    <div class="col">
+    <section class="sec">
+      <p class="kicker">InComune</p>
+      <h1>Domande frequenti</h1>
+      <p class="big">Tocca una domanda: la risposta è passo per passo, con le schermate dell'app.</p>
+    </section>
+${gruppi}
+    <section class="sec">
+      <p class="big">Account, password o altro? Vai al <a href="/supporto/">supporto</a>.</p>
+      <p class="big soft">Non hai ancora l'app? <a href="/scarica/">Scaricala, è gratis</a>.</p>
+    </section>
+    </div>
+  </main>
+${FOOTER}`;
+}
+
+// ----- Sitemap --------------------------------------------------------------
+
+const escXml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/**
+ * Aggiunge in fondo a `sitemap.xml` le `<url>` che mancano, una per riga come
+ * quelle che ci sono. Idempotente; il resto del file resta identico.
+ * @param {string} xml
+ * @param {string[]} urls
+ * @param {string} [lastmod] `YYYY-MM-DD`, scritto solo sulle URL aggiunte ora
+ */
+export function aggiornaSitemap(xml, urls, lastmod) {
+  if (lastmod !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(lastmod)) {
+    throw new Error(`lastmod non valido: ${JSON.stringify(lastmod)}`);
+  }
+  const fine = xml.lastIndexOf('</urlset>');
+  if (fine < 0) throw new Error('sitemap senza </urlset>');
+  const eol = xml.includes('\r\n') ? '\r\n' : '\n';
+  const rientro = (xml.match(/^([ \t]*)<url>/m) ?? [null, '  '])[1];
+  const mod = lastmod ? `<lastmod>${lastmod}</lastmod>` : '';
+
+  const nuove = [];
+  for (const u of urls) {
+    const loc = `<loc>${escXml(u)}</loc>`;
+    if (xml.includes(loc) || nuove.some((r) => r.includes(loc))) continue;
+    nuove.push(`${rientro}<url>${loc}${mod}</url>${eol}`);
+  }
+  if (nuove.length === 0) return xml;
+
+  const inizioRiga = xml.lastIndexOf('\n', fine - 1) + 1;
+  const primaDellaChiusura = xml.slice(inizioRiga, fine);
+  // `</urlset>` sulla sua riga: le nuove righe vanno prima. Altrimenti (stessa
+  // riga di altro) si va a capo prima di inserirle.
+  if (/^[ \t]*$/.test(primaDellaChiusura)) {
+    return xml.slice(0, inizioRiga) + nuove.join('') + xml.slice(inizioRiga);
+  }
+  return xml.slice(0, fine) + eol + nuove.join('') + xml.slice(fine);
+}
+
+// ----- Piè di pagina delle altre pagine -------------------------------------
+
+const COLONNA_APP_RE = /<div class="site-footer__col">\s*<h4>App<\/h4>[\s\S]*?<\/div>/;
+const SUPPORTO_RE = /([ \t]*)<a href="\/supporto\/">Supporto<\/a>(\r?\n)/;
+
+/**
+ * Inserisce «Domande frequenti» subito dopo «Supporto» nella colonna App del
+ * piè di pagina. Se il link c'e' gia' o la colonna manca, `html` torna invariato.
+ * @param {string} html
+ */
+export function aggiungiLinkFooter(html) {
+  const col = COLONNA_APP_RE.exec(html);
+  if (!col || col[0].includes('href="/faq/"')) return html;
+  const sup = SUPPORTO_RE.exec(col[0]);
+  if (!sup) return html;
+  const dove = col.index + sup.index + sup[0].length;
+  return html.slice(0, dove) + sup[1] + FOOTER_LINK + sup[2] + html.slice(dove);
+}
