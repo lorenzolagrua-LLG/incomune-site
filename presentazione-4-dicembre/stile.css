@@ -47,6 +47,13 @@ body.mouse-nascosto { cursor: none; }
 .contenuto { position: relative; flex: 1; overflow: hidden; }
 .contenuto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--crema); }
 
+/* Schermo col solo logo (apertura): arancio pieno, logo bianco */
+.telefono.su-arancio .schermo { background: var(--arancio); }
+.telefono.su-arancio .barra-stato { color: #FFFFFF; }
+.telefono.su-arancio .barra-stato .icone i { background: #FFFFFF; }
+.schermo-logo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: 46px; }
+.schermo-logo img { width: 170px; filter: brightness(0) invert(1); }
+
 /* Segnaposto del video */
 .segnaposto {
   position: absolute; inset: 18px; border: 3px dashed var(--sabbia); border-radius: 30px;
@@ -94,16 +101,19 @@ body.mouse-nascosto { cursor: none; }
 .marchio { position: absolute; right: 72px; bottom: 56px; width: 58px; }
 
 /* Apertura */
-.apertura .colonna { top: 300px; }
+.apertura .colonna { top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
 .apertura .domanda { font-size: 128px; margin-bottom: 44px; }
 .apertura .sottotitolo { font-size: 46px; font-weight: 700; color: var(--caffe); line-height: 1.3; max-width: 900px; }
 .apertura .marchio-grande { position: absolute; left: 780px; top: 150px; width: 96px; }
 
 /* Chiusura */
 .chiusura { background: var(--arancio); color: #FFFFFF; }
-.chiusura .sinistra { position: absolute; left: 150px; top: 250px; width: 900px; }
-.chiusura .domanda { font-size: 132px; color: #FFFFFF; margin: 0 0 48px; }
-.chiusura .nota { font-size: 46px; font-weight: 700; line-height: 1.35; }
+.chiusura .sinistra {
+  position: absolute; left: 150px; top: 0; bottom: 0; width: 880px;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.chiusura .domanda { font-size: 104px; line-height: 1.04; color: #FFFFFF; margin: 0 0 44px; }
+.chiusura .nota { font-size: 40px; font-weight: 700; line-height: 1.35; }
 .chiusura .scheda-qr {
   position: absolute; right: 150px; top: 170px; width: 640px; padding: 70px 70px 40px;
   background: var(--crema); border-radius: 44px; text-align: center; color: var(--seppia);

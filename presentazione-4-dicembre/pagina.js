@@ -5,6 +5,8 @@
   var palco = document.getElementById('palco');
   var prova = document.getElementById('prova');
   var inProva = /[?&]prova=1\b/.test(location.search);
+  // ?fermo=1 (catture di controllo): all'apertura ferma sulla fine del passo invece che sull'inizio
+  var aperturaAllaFine = /[?&]fermo=1\b/.test(location.search);
 
   var pos = M.daHash(DECK, location.hash);
   var slideMostrata = -1;
@@ -51,7 +53,14 @@
     barra.appendChild(icone);
     s.appendChild(barra);
     var c = el('div', 'contenuto');
-    if (slide.video) {
+    if (slide.schermo === 'logo') {
+      // apertura: solo il logo, fermo, per non distrarre da chi parla
+      video = null;
+      t.classList.add('su-arancio');
+      var sl = el('div', 'schermo-logo');
+      sl.appendChild(img('logo.svg'));
+      c.appendChild(sl);
+    } else if (slide.video) {
       var v = el('video');
       video = v;
       v.src = slide.video;
@@ -61,6 +70,7 @@
       v.disablePictureInPicture = true;
       // video assente o non leggibile: al suo posto il segnaposto del passo, mai un telefono vuoto
       v.addEventListener('error', function () {
+        if (!v.getAttribute('src')) return; // svuotato apposta al cambio slide
         console.error('Video non caricato: ' + slide.video);
         if (video === v) video = null;
         if (v.parentNode) v.parentNode.replaceChild(segnaposto(), v);
@@ -88,6 +98,12 @@
 
   function disegnaSlide(i) {
     var slide = DECK[i];
+    // il video della slide lasciata smette di caricare e decodificare (si svuota prima di toglierlo)
+    if (video) {
+      video.pause();
+      video.removeAttribute('src');
+      video.load();
+    }
     var nodo = el('section', 'slide entra ' + slide.tipo);
     if (slide.tipo === 'chiusura') {
       video = null;
@@ -104,7 +120,8 @@
       nodo.appendChild(telefono(slide));
       var col = el('div', 'colonna');
       if (slide.tipo === 'apertura') {
-        nodo.appendChild(img('logo.svg', 'marchio-grande'));
+        // il logo grande è nel telefono: niente doppione sopra il titolo
+        if (slide.schermo !== 'logo') nodo.appendChild(img('logo.svg', 'marchio-grande'));
         col.appendChild(el('h1', 'domanda serif', slide.domanda));
         col.appendChild(el('p', 'sottotitolo', slide.passi[0].testo));
       } else {
@@ -136,6 +153,10 @@
     palco.querySelectorAll('.passo').forEach(function (li, n) {
       li.className = 'passo ' + (n < pos.p ? 'fatto' : n === pos.p ? 'acceso' : 'dafare');
     });
+    // la domanda può cambiare col passo (es. il Comune: plastica, poi anagrafe)
+    var h1 = palco.querySelector('.domanda');
+    var domanda = passo.domanda || slide.domanda;
+    if (h1 && h1.textContent !== domanda) h1.textContent = domanda;
     var testo = palco.querySelector('.testo-sp');
     if (testo) {
       testo.textContent = passo.segnaposto;
@@ -242,5 +263,5 @@
   window.addEventListener('resize', adatta);
   if (inProva) prova.hidden = false;
   adatta();
-  vai(pos, 'inizio');
+  vai(pos, aperturaAllaFine ? 'fermo' : 'inizio');
 })();
