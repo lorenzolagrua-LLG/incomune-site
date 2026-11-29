@@ -10,6 +10,7 @@
   var slideMostrata = -1;
   var video = null;
   var gettone = 0; // annulla l'attesa di fine passo quando arriva un nuovo comando
+  var allInizio = false; // video fermo all'inizio del passo (apertura o link diretto): il primo avanti lo riproduce
 
   function el(tag, classe, testo) {
     var e = document.createElement(tag);
@@ -23,6 +24,15 @@
     i.src = src;
     i.alt = '';
     return i;
+  }
+
+  function segnaposto() {
+    var sp = el('div', 'segnaposto');
+    sp.appendChild(el('div', 'etichetta-sp', 'Qui il video'));
+    sp.appendChild(img('logo.svg', 'logo-sp'));
+    sp.appendChild(el('div', 'testo-sp'));
+    sp.appendChild(el('div', 'passo-sp'));
+    return sp;
   }
 
   function telefono(slide) {
@@ -42,20 +52,24 @@
     s.appendChild(barra);
     var c = el('div', 'contenuto');
     if (slide.video) {
-      video = el('video');
-      video.src = slide.video;
-      video.muted = true;
-      video.playsInline = true;
-      video.preload = 'auto';
-      c.appendChild(video);
+      var v = el('video');
+      video = v;
+      v.src = slide.video;
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.disablePictureInPicture = true;
+      // video assente o non leggibile: al suo posto il segnaposto del passo, mai un telefono vuoto
+      v.addEventListener('error', function () {
+        console.error('Video non caricato: ' + slide.video);
+        if (video === v) video = null;
+        if (v.parentNode) v.parentNode.replaceChild(segnaposto(), v);
+        aggiornaPasso();
+      });
+      c.appendChild(v);
     } else {
       video = null;
-      var sp = el('div', 'segnaposto');
-      sp.appendChild(el('div', 'etichetta-sp', 'Qui il video'));
-      sp.appendChild(img('logo.svg', 'logo-sp'));
-      sp.appendChild(el('div', 'testo-sp'));
-      sp.appendChild(el('div', 'passo-sp'));
-      c.appendChild(sp);
+      c.appendChild(segnaposto());
     }
     var banner = el('div', 'banner');
     var icona = el('div', 'icona');
@@ -155,7 +169,10 @@
     var v = video; // la slide può cambiare mentre si aspetta: si lavora sempre su questo elemento
     v.currentTime = int.da;
     var p = v.play();
-    if (p && p.catch) p.catch(function () {});
+    if (p && p.catch) p.catch(function (err) {
+      // AbortError = un nuovo comando ha interrotto la riproduzione: normale. Il resto si segnala.
+      if (!err || err.name !== 'AbortError') console.error('Video non riprodotto: ' + (err && err.message));
+    });
     var controlla = function () {
       if (mio !== gettone) return;
       if (v.currentTime >= int.a || v.ended) {
@@ -175,8 +192,10 @@
     if (pos.s !== slideMostrata) disegnaSlide(pos.s);
     aggiornaPasso();
     var int = M.intervallo(DECK, pos);
+    allInizio = azione === 'inizio' && !!int;
     if (!int) return;
     if (azione === 'riproduci') riproduci(int);
+    else if (azione === 'inizio') fermaA(int.da);
     else fermaA(int.a);
   }
 
@@ -188,12 +207,14 @@
   }
 
   document.addEventListener('keydown', function (e) {
+    // tasto tenuto premuto (o telecomando che ripete) e scorciatoie del browser: ignorati
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     var r = null;
-    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') r = M.avanti(DECK, pos);
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') r = M.avanti(DECK, pos, allInizio);
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') r = M.indietro(DECK, pos);
     else if (e.key === 'f' || e.key === 'F') {
-      if (document.fullscreenElement) document.exitFullscreen();
-      else document.documentElement.requestFullscreen();
+      var q = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (q && q.catch) q.catch(function () {});
       return;
     }
     if (!r) return;
@@ -202,13 +223,13 @@
   });
 
   document.addEventListener('click', function () {
-    var r = M.avanti(DECK, pos);
+    var r = M.avanti(DECK, pos, allInizio);
     if (r.azione !== 'nessuna') vai(r.pos, r.azione);
   });
 
   window.addEventListener('hashchange', function () {
     var h = M.daHash(DECK, location.hash);
-    if (h.s !== pos.s || h.p !== pos.p) vai(h, 'fermo');
+    if (h.s !== pos.s || h.p !== pos.p) vai(h, 'inizio');
   });
 
   var timerMouse;
@@ -221,5 +242,5 @@
   window.addEventListener('resize', adatta);
   if (inProva) prova.hidden = false;
   adatta();
-  vai(pos, 'fermo');
+  vai(pos, 'inizio');
 })();

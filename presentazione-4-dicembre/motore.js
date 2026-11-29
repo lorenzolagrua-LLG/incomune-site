@@ -16,7 +16,10 @@
     return -1;
   }
 
-  function avanti(deck, pos) {
+  // allInizio: il video è fermo all'inizio del passo (apertura del deck o link diretto):
+  // il primo avanti riproduce quel passo invece di saltarlo.
+  function avanti(deck, pos, allInizio) {
+    if (allInizio && intervallo(deck, pos)) return { pos: { s: pos.s, p: pos.p }, azione: 'riproduci' };
     var lista = posizioni(deck);
     var i = indice(deck, pos);
     if (i < 0 || i >= lista.length - 1) return { pos: { s: pos.s, p: pos.p }, azione: 'nessuna' };
