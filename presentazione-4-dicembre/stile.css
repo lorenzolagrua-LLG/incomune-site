@@ -1,0 +1,121 @@
+:root {
+  --arancio: #F17100;
+  --crema: #FEF9F4;
+  --seppia: #2A1F18;
+  --caffe: #6B574A;
+  --pesca: #FDDEC8;
+  --pill: #7A4E2E;
+  --sabbia: #D9C9B0;
+  --notte: #17110D;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--seppia); overflow: hidden; }
+body { font-family: 'Nunito', sans-serif; color: var(--seppia); cursor: default; }
+body.mouse-nascosto { cursor: none; }
+
+/* Palco a 1920x1080, scalato alla finestra da pagina.js */
+.palco {
+  position: absolute; left: 0; top: 0; width: 1920px; height: 1080px;
+  background: var(--crema); overflow: hidden; transform-origin: 0 0;
+}
+.slide { position: absolute; inset: 0; opacity: 1; transition: opacity 200ms ease; }
+.slide.entra { opacity: 0; }
+
+.serif { font-family: 'DM Serif Display', serif; font-weight: 400; }
+
+/* Telefono */
+.telefono {
+  position: absolute; left: 190px; top: 64px; width: 446px; height: 952px;
+  background: var(--notte); border-radius: 64px; padding: 14px;
+  box-shadow: 0 30px 70px rgba(42, 31, 24, .28), 0 4px 12px rgba(42, 31, 24, .18);
+}
+.schermo {
+  position: relative; width: 100%; height: 100%; border-radius: 51px; overflow: hidden;
+  background: var(--crema); display: flex; flex-direction: column;
+}
+.barra-stato {
+  flex: none; height: 46px; padding: 0 34px; display: flex; align-items: center; justify-content: space-between;
+  font-weight: 800; font-size: 19px; color: var(--seppia); position: relative; z-index: 2;
+}
+.barra-stato .icone { display: flex; gap: 7px; align-items: center; }
+.barra-stato .icone i { display: block; background: var(--seppia); border-radius: 2px; }
+.barra-stato .tacca {
+  position: absolute; left: 50%; top: 12px; width: 108px; height: 26px; margin-left: -54px;
+  background: var(--notte); border-radius: 14px;
+}
+.contenuto { position: relative; flex: 1; overflow: hidden; }
+.contenuto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--crema); }
+
+/* Segnaposto del video */
+.segnaposto {
+  position: absolute; inset: 18px; border: 3px dashed var(--sabbia); border-radius: 30px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 36px; text-align: center;
+}
+.segnaposto .etichetta-sp {
+  font-size: 17px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--caffe);
+}
+.segnaposto .logo-sp { width: 74px; opacity: .9; }
+.segnaposto .testo-sp { font-size: 30px; font-weight: 700; line-height: 1.3; color: var(--seppia); }
+.segnaposto .passo-sp { font-size: 19px; font-weight: 700; color: var(--arancio); }
+
+/* Banner di notifica disegnato */
+.banner {
+  position: absolute; left: 14px; right: 14px; top: 10px; z-index: 3;
+  display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px;
+  background: #FFFFFF; border-radius: 24px; box-shadow: 0 10px 30px rgba(42, 31, 24, .22);
+  transform: translateY(-140%); transition: transform 300ms cubic-bezier(.2, .8, .2, 1);
+}
+.banner.visibile { transform: translateY(0); }
+.banner .icona { flex: none; width: 46px; height: 46px; border-radius: 12px; background: var(--crema); display: flex; align-items: center; justify-content: center; }
+.banner .icona img { width: 26px; }
+.banner .app { font-size: 15px; font-weight: 700; color: var(--caffe); }
+.banner .titolo { font-size: 19px; font-weight: 800; margin-top: 2px; }
+.banner .testo { font-size: 18px; font-weight: 600; line-height: 1.3; margin-top: 2px; }
+
+/* Colonna destra */
+.colonna { position: absolute; left: 780px; right: 150px; top: 168px; }
+.etichetta { font-size: 30px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--arancio); }
+.domanda { font-size: 100px; line-height: 1.04; margin: 22px 0 64px; }
+.passi { list-style: none; }
+.passo { display: flex; align-items: center; gap: 26px; font-size: 44px; font-weight: 700; margin: 0 0 26px; transition: color 200ms ease; }
+.passo .pallino {
+  flex: none; width: 62px; height: 62px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 800; transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.passo.acceso { color: var(--seppia); }
+.passo.acceso .pallino { background: var(--arancio); color: #FFFFFF; border: 3px solid var(--arancio); }
+.passo.fatto { color: var(--caffe); }
+.passo.fatto .pallino { background: var(--pesca); color: var(--pill); border: 3px solid var(--pesca); }
+.passo.dafare { color: var(--sabbia); }
+.passo.dafare .pallino { background: transparent; color: var(--sabbia); border: 3px solid var(--sabbia); }
+
+.marchio { position: absolute; right: 72px; bottom: 56px; width: 58px; }
+
+/* Apertura */
+.apertura .colonna { top: 300px; }
+.apertura .domanda { font-size: 128px; margin-bottom: 44px; }
+.apertura .sottotitolo { font-size: 46px; font-weight: 700; color: var(--caffe); line-height: 1.3; max-width: 900px; }
+.apertura .marchio-grande { position: absolute; left: 780px; top: 150px; width: 96px; }
+
+/* Chiusura */
+.chiusura { background: var(--arancio); color: #FFFFFF; }
+.chiusura .sinistra { position: absolute; left: 150px; top: 250px; width: 900px; }
+.chiusura .domanda { font-size: 132px; color: #FFFFFF; margin: 0 0 48px; }
+.chiusura .nota { font-size: 46px; font-weight: 700; line-height: 1.35; }
+.chiusura .scheda-qr {
+  position: absolute; right: 150px; top: 170px; width: 640px; padding: 70px 70px 40px;
+  background: var(--crema); border-radius: 44px; text-align: center; color: var(--seppia);
+  box-shadow: 0 30px 70px rgba(42, 31, 24, .3);
+}
+/* 29 moduli da ~17 px: 70 px di crema attorno = 4 moduli di margine */
+.chiusura .scheda-qr img { display: block; width: 500px; height: 500px; }
+.chiusura .scheda-qr .indirizzo { margin-top: 26px; font-size: 40px; font-weight: 800; }
+.chiusura .marchio { filter: brightness(0) invert(1); }
+
+/* Indicatore per le prove (?prova=1) */
+.prova {
+  position: fixed; left: 12px; top: 10px; padding: 4px 10px; border-radius: 8px;
+  background: rgba(23, 17, 13, .7); color: #FFFFFF; font: 700 16px 'Nunito', sans-serif; z-index: 10;
+}

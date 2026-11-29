@@ -1,0 +1,63 @@
+/* Navigazione a passi della presentazione: logica pura, senza DOM. */
+(function () {
+  function posizioni(deck) {
+    var out = [];
+    for (var s = 0; s < deck.length; s++) {
+      for (var p = 0; p < deck[s].passi.length; p++) out.push({ s: s, p: p });
+    }
+    return out;
+  }
+
+  function indice(deck, pos) {
+    var lista = posizioni(deck);
+    for (var i = 0; i < lista.length; i++) {
+      if (lista[i].s === pos.s && lista[i].p === pos.p) return i;
+    }
+    return -1;
+  }
+
+  function avanti(deck, pos) {
+    var lista = posizioni(deck);
+    var i = indice(deck, pos);
+    if (i < 0 || i >= lista.length - 1) return { pos: { s: pos.s, p: pos.p }, azione: 'nessuna' };
+    return { pos: lista[i + 1], azione: 'riproduci' };
+  }
+
+  function indietro(deck, pos) {
+    var lista = posizioni(deck);
+    var i = indice(deck, pos);
+    if (i <= 0) return { pos: { s: pos.s, p: pos.p }, azione: 'nessuna' };
+    return { pos: lista[i - 1], azione: 'fermo' };
+  }
+
+  function intervallo(deck, pos) {
+    var slide = deck[pos.s];
+    if (!slide || !slide.video) return null;
+    var da = pos.p > 0 ? slide.passi[pos.p - 1].fine : 0;
+    return { da: da, a: slide.passi[pos.p].fine };
+  }
+
+  function daHash(deck, hash) {
+    var m = /^#s=(\d+)&p=(\d+)$/.exec(hash || '');
+    if (!m) return { s: 0, p: 0 };
+    var s = Number(m[1]);
+    var p = Number(m[2]);
+    if (!deck[s] || !deck[s].passi[p]) return { s: 0, p: 0 };
+    return { s: s, p: p };
+  }
+
+  function aHash(pos) {
+    return '#s=' + pos.s + '&p=' + pos.p;
+  }
+
+  var Motore = {
+    posizioni: posizioni,
+    avanti: avanti,
+    indietro: indietro,
+    intervallo: intervallo,
+    daHash: daHash,
+    aHash: aHash,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Motore;
+  else window.Motore = Motore;
+})();
