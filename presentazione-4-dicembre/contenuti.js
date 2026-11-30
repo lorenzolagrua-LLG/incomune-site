@@ -24,12 +24,12 @@
       tipo: 'sezione',
       etichetta: 'Eventi e iscrizioni',
       domanda: '«Cosa c’è da fare stasera?»',
-      video: null,
+      video: 'video/eventi.mp4',
       passi: [
-        { testo: 'Trovi l’evento nel feed', segnaposto: 'Il feed scorre fino all’evento di prova con la sua locandina; si apre e si scorre per vedere tutti i pulsanti.', fine: null },
-        { testo: 'Ti iscrivi con un tocco', segnaposto: 'Tocco su Iscriviti, conferma, iscrizione fatta.', fine: null },
-        { testo: 'Il tuo biglietto con QR code', segnaposto: 'Si apre il biglietto col QR code da mostrare all’ingresso.', fine: null },
-        { testo: 'Prenotazione a teatro', segnaposto: 'Lo stesso evento, al Teatro: la piantina con metà della platea occupata, scelta di un posto libero e iscrizione.', fine: null },
+        { testo: 'Trovi l’evento nel feed', segnaposto: 'Il feed scorre fino all’evento di prova con la sua locandina; si apre e si scorre per vedere tutti i pulsanti.', fine: 13.42 },
+        { testo: 'Ti iscrivi con un tocco', segnaposto: 'Tocco su Iscriviti, conferma, iscrizione fatta.', fine: 15.42 },
+        { testo: 'Il tuo biglietto con QR code', segnaposto: 'Si apre il biglietto col QR code da mostrare all’ingresso.', fine: 21.33 },
+        { testo: 'Prenotazione a teatro', segnaposto: 'Lo stesso evento, al Teatro: la piantina con metà della platea occupata, scelta di un posto libero e iscrizione.', fine: 52.1 },
       ],
     },
     {
@@ -37,11 +37,11 @@
       tipo: 'sezione',
       etichetta: 'Attività',
       domanda: '«A che ora chiude la macelleria?»',
-      video: null,
+      video: 'video/attivita.mp4',
       passi: [
-        { testo: 'La scheda dell’attività', segnaposto: 'La scheda di un’attività di prova: orari, indirizzo, telefono, badge come Wi-Fi e pagamento con carta.', fine: null },
-        { testo: 'Prenoti il tuo appuntamento', segnaposto: 'Scelta del servizio, del giorno e di un orario libero, prenotazione inviata.', fine: null },
-        { testo: 'Fai una domanda direttamente all’attività!', segnaposto: 'Le richieste: si scrive una domanda all’attività e la si invia.', fine: null },
+        { testo: 'La scheda dell’attività', segnaposto: 'La scheda di un’attività di prova: orari, indirizzo, telefono, badge come Wi-Fi e pagamento con carta.', fine: 5.91 },
+        { testo: 'Prenoti il tuo appuntamento', segnaposto: 'Scelta del servizio, del giorno e di un orario libero, prenotazione inviata.', fine: 20.67 },
+        { testo: 'Fai una domanda direttamente all’attività!', segnaposto: 'Le richieste: si scrive una domanda all’attività e la si invia.', fine: 39.3 },
       ],
     },
     {
@@ -49,10 +49,10 @@
       tipo: 'sezione',
       etichetta: 'Associazioni',
       domanda: '«Come mi posso tesserare?»',
-      video: null,
+      video: 'video/associazioni.mp4',
       passi: [
-        { testo: 'La scheda dell’associazione', segnaposto: 'La scheda di un’associazione di prova: chi sono, contatti, prossimi eventi.', fine: null },
-        { testo: 'Come tesserarsi e chi contattare', segnaposto: 'Si scorre la descrizione fino alle informazioni sul tesseramento.', fine: null },
+        { testo: 'La scheda dell’associazione', segnaposto: 'La scheda di un’associazione di prova: chi sono, contatti, prossimi eventi.', fine: 5.06 },
+        { testo: 'Come tesserarsi e chi contattare', segnaposto: 'Si scorre la descrizione fino alle informazioni sul tesseramento.', fine: 11.9 },
       ],
     },
     {
@@ -60,11 +60,11 @@
       tipo: 'sezione',
       etichetta: 'Il Comune',
       domanda: '«Che giorno passa la plastica?»',
-      video: null,
+      video: 'video/comune.mp4',
       passi: [
-        { testo: 'La raccolta differenziata', domanda: '«Che giorno passa la plastica?»', segnaposto: 'La pagina della raccolta differenziata con i giorni di conferimento.', fine: null },
+        { testo: 'La raccolta differenziata', domanda: '«Che giorno passa la plastica?»', segnaposto: 'La pagina della raccolta differenziata con i giorni di conferimento.', fine: 14.24 },
         // Tributi e non anagrafe: nella ripresa si apre l'Ufficio tributi (scelta di Lorenzo al montaggio, 29 nov)
-        { testo: 'Gli uffici del Comune, orari e contatti', domanda: '«A che ora chiude l’Ufficio tributi?»', segnaposto: 'L’elenco degli uffici comunali, poi l’Ufficio tributi con i suoi orari.', fine: null },
+        { testo: 'Gli uffici del Comune, orari e contatti', domanda: '«A che ora chiude l’Ufficio tributi?»', segnaposto: 'L’elenco degli uffici comunali, poi l’Ufficio tributi con i suoi orari.', fine: 21.7 },
       ],
     },
     {
@@ -72,10 +72,10 @@
       tipo: 'sezione',
       etichetta: 'Chiese e cimitero',
       domanda: '«Sono cambiati gli orari delle messe?»',
-      video: null,
+      video: 'video/chiese.mp4',
       passi: [
-        { testo: 'Gli orari delle messe', segnaposto: 'La scheda di una chiesa di Novoli con gli orari delle messe.', fine: null },
-        { testo: 'Gli orari del cimitero', segnaposto: 'La scheda del Cimitero Comunale: aperto o chiuso adesso, orari di apertura.', fine: null },
+        { testo: 'Gli orari delle messe', segnaposto: 'La scheda di una chiesa di Novoli con gli orari delle messe.', fine: 10.64 },
+        { testo: 'Gli orari del cimitero', segnaposto: 'La scheda del Cimitero Comunale: aperto o chiuso adesso, orari di apertura.', fine: 19.13 },
       ],
     },
     {
@@ -83,18 +83,18 @@
       tipo: 'sezione',
       etichetta: 'Preferiti e notifiche',
       domanda: '«Non voglio perdermi niente»',
-      video: null,
+      video: 'video/preferiti.mp4',
       passi: [
-        { testo: 'Salvi la scheda nei preferiti', segnaposto: 'Tocco su Salva nei preferiti in una scheda.', fine: null },
+        { testo: 'Salvi la scheda nei preferiti', segnaposto: 'Tocco su Salva nei preferiti in una scheda.', fine: 5.56 },
         {
           testo: 'Ti arriva la notifica',
           segnaposto: 'Arriva la notifica di un nuovo evento della scheda salvata.',
-          fine: null,
+          fine: 7.17,
           // Formato reale (DB, notifiche di nuovo evento; testo da app/admin/create-event.tsx:2073), sull'evento
           // di prova delle riprese: la stessa notifica, inserita solo per l'account di ripresa, sta nell'elenco del passo 3.
           banner: { titolo: 'Nuovo evento', testo: '"Serata InComune" da Associazione InComune.' },
         },
-        { testo: 'La ritrovi nelle notifiche', segnaposto: 'L’elenco delle notifiche e, da lì, l’evento.', fine: null },
+        { testo: 'La ritrovi nelle notifiche', segnaposto: 'L’elenco delle notifiche e, da lì, l’evento.', fine: 14.03 },
       ],
     },
     {
@@ -102,10 +102,10 @@
       tipo: 'sezione',
       etichetta: 'Per chi gestisce',
       domanda: '«Ho un’attività: come mi trovano?»',
-      video: null,
+      video: 'video/gestori.mp4',
       passi: [
-        { testo: 'Cerchi la tua scheda e la rivendichi', segnaposto: 'Ricerca della propria attività e richiesta di gestione inviata al team di InComune.', fine: null },
-        { testo: 'Pubblichi eventi e post', segnaposto: 'Dalla gestione della scheda si crea un nuovo evento: titolo, data, locandina, pubblica.', fine: null },
+        { testo: 'Cerchi la tua scheda e la rivendichi', segnaposto: 'Ricerca della propria attività e richiesta di gestione inviata al team di InComune.', fine: 17.33 },
+        { testo: 'Pubblichi eventi e post', segnaposto: 'Dalla gestione della scheda si crea un nuovo evento: titolo, data, locandina, pubblica.', fine: 43.83 },
       ],
     },
     {

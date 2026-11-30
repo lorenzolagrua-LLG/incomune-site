@@ -45,7 +45,8 @@ body.mouse-nascosto { cursor: none; }
   background: var(--notte); border-radius: 14px;
 }
 .contenuto { position: relative; flex: 1; overflow: hidden; }
-.contenuto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--crema); }
+/* contain: la ripresa a larghezza piena sta intera nello schermo, fasce crema sopra e sotto (niente tagli ai lati) */
+.contenuto video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--crema); }
 
 /* Schermo col solo logo (apertura): arancio pieno, logo bianco */
 .telefono.su-arancio .schermo { background: var(--arancio); }
