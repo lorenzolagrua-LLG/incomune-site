@@ -6,7 +6,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
+  FOOTER_INDIPENDENTE,
   SUPPORTO_LI,
+  dimensioniJpeg,
   aggiornaSitemap,
   aggiungiLinkFooter,
   aggiungiLinkSupporto,
@@ -470,6 +472,51 @@ test('validazione: le voci valide passano', () => {
   for (const v of VOCI) assert.doesNotThrow(() => renderPagina(v, VOCI));
 });
 
+// ----- Layout ---------------------------------------------------------------
+
+const cssDi = (html) => html.match(/<style>([\s\S]*?)<\/style>/)[1];
+
+test('layout: link in fondo in colonna, allineati a sinistra', () => {
+  const css = cssDi(renderPagina(TUTTI, VOCI));
+  const more = css.match(/^\s*\.more \{[^}]*\}/m)?.[0] ?? '';
+  assert.match(more, /display: flex;/);
+  assert.match(more, /flex-direction: column;/);
+  assert.match(more, /align-items: flex-start;/);
+  assert.ok(!/space-between|flex-wrap/.test(more), more);
+});
+
+test('layout: testo e nota dei passi al massimo 640px, senza :has()', () => {
+  const css = cssDi(renderPagina(TUTTI, VOCI));
+  assert.match(css, /^\s*\.step \.testo, \.step \.nota \{ max-width: 640px; \}/m);
+  assert.ok(!css.includes(':has('));
+});
+
+// ----- dimensioniJpeg -------------------------------------------------------
+
+/** JPEG minimo: SOI, un APP0, una DHT (da saltare), il SOF dato, EOI. */
+function jpegFinto(w, h, sof = 0xc0) {
+  const app0 = [0xff, 0xe0, 0x00, 0x10, ...Array(14).fill(0)];
+  const dht = [0xff, 0xc4, 0x00, 0x04, 0x00, 0x00];
+  const frame = [0xff, sof, 0x00, 0x11, 0x08, h >> 8, h & 0xff, w >> 8, w & 0xff, 0x03, ...Array(9).fill(0)];
+  return Buffer.from([0xff, 0xd8, ...app0, ...dht, ...frame, 0xff, 0xd9]);
+}
+
+test('dimensioniJpeg: legge larghezza e altezza dal SOF (baseline e progressivo)', () => {
+  assert.deepEqual(dimensioniJpeg(jpegFinto(540, 1056)), { width: 540, height: 1056 });
+  assert.deepEqual(dimensioniJpeg(jpegFinto(1080, 2112, 0xc2)), { width: 1080, height: 2112 });
+});
+
+test('dimensioniJpeg: null se non è un JPEG o se manca il SOF', () => {
+  assert.equal(dimensioniJpeg(Buffer.from('ciao')), null);
+  assert.equal(dimensioniJpeg(Buffer.from([0x89, 0x50, 0x4e, 0x47])), null);
+  assert.equal(dimensioniJpeg(Buffer.from([0xff, 0xd8, 0xff, 0xd9])), null);
+  assert.equal(dimensioniJpeg(jpegFinto(540, 1056).subarray(0, 30)), null);
+});
+
+test('dimensioniJpeg: uno screen vero di faq/img/ è 540 x 1056', () => {
+  assert.deepEqual(dimensioniJpeg(readFileSync(root + 'faq/img/raccolta-differenziata-1.jpg')), { width: 540, height: 1056 });
+});
+
 // ----- Piè di pagina: niente deriva da quello del sito ------------------------
 
 const blocco = (s, da, a) => {
@@ -480,9 +527,27 @@ const blocco = (s, da, a) => {
 };
 const footerDi = (s) => blocco(s, '<footer class="site-footer">', '</footer>');
 
-test('piè di pagina delle pagine FAQ uguale a quello di supporto/ col link alle FAQ', () => {
-  const atteso = footerDi(aggiungiLinkFooter(leggi('supporto/index.html')));
+// Il piè di pagina delle FAQ ha due fonti nel sito, e il test le confronta tutte e due:
+// - la struttura e i link sono quelli di supporto/ (pagina interna come le FAQ:
+//   link `/#funzioni` e `/#scarica`, stesso rientro), col link alle FAQ;
+// - la riga «App indipendente: ...» e' copiata parola per parola dalla home
+//   (index.html), che e' l'unica pagina del sito ad averla, e va subito dopo il
+//   paragrafo «Fatta nel paese, per il paese.», come nella home.
+// Se cambia uno dei due file, o il FOOTER del generatore, il test diventa rosso.
+test('piè di pagina delle pagine FAQ: quello di supporto/ col link alle FAQ, più la riga «App indipendente» della home', () => {
+  const riga = blocco(leggi('index.html'), '<p class="muted" style="margin-top:8px;', '</p>');
+  assert.match(riga, />App indipendente: non rappresenta il Comune di Novoli né altri enti pubblici\.<\/p>$/);
+  assert.equal(riga, FOOTER_INDIPENDENTE);
+
+  const supporto = footerDi(aggiungiLinkFooter(leggi('supporto/index.html')));
+  assert.ok(!supporto.includes('App indipendente'), 'supporto/ ha già la riga: il test va rivisto');
+  const paese = /( *)<p class="muted"[^\n]*Fatta nel paese, per il paese\.<\/p>\n/.exec(supporto);
+  assert.ok(paese, 'paragrafo «Fatta nel paese» assente nel piè di pagina di supporto/');
+  const dopo = paese.index + paese[0].length;
+  const atteso = `${supporto.slice(0, dopo)}${paese[1]}${riga}\n${supporto.slice(dopo)}`;
+
   assert.equal(conta(atteso, FOOTER_LINK), 1);
+  assert.equal(conta(atteso, 'App indipendente'), 1);
   assert.equal(footerDi(renderPagina(TUTTI, VOCI)), atteso);
   assert.equal(footerDi(renderIndice(VOCI)), atteso);
 });
@@ -493,7 +558,9 @@ test('fineRigaDi: CRLF se il file ne ha, altrimenti LF', () => {
   assert.equal(fineRigaDi('a\r\nb\r\n'), '\r\n');
   assert.equal(fineRigaDi('a\nb\n'), '\n');
   assert.equal(fineRigaDi('a'), '\n');
-  assert.equal(fineRigaDi(leggi('supporto/index.html')), leggi('supporto/index.html').includes('\r\n') ? '\r\n' : '\n');
+  assert.equal(fineRigaDi(''), '\n');
+  // Basta un CRLF, anche in un file con a capo misti.
+  assert.equal(fineRigaDi('a\nb\r\nc\n'), '\r\n');
 });
 
 test('conFineRiga: un solo tipo di a capo in tutto il testo', () => {

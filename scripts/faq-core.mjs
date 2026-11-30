@@ -10,6 +10,44 @@ export const OG_IMAGE = `${SITE_ORIGIN}/assets/og-image.png`;
 export const IMG_WIDTH = 540;
 export const IMG_HEIGHT = 1056;
 export const FOOTER_LINK = '<a href="/faq/">Domande frequenti</a>';
+// Riga del piè di pagina della home (index.html), uguale parola per parola (un
+// test la confronta col file): le FAQ sono indicizzate e parlano di uffici del
+// Comune, quindi dicono anche loro che l'app non e' del Comune.
+export const FOOTER_INDIPENDENTE =
+  '<p class="muted" style="margin-top:8px; font-size: var(--fs-small);">App indipendente: non rappresenta il Comune di Novoli né altri enti pubblici.</p>';
+
+/**
+ * Larghezza e altezza di un JPEG lette dall'header (marker SOF), senza
+ * dipendenze. `null` se il file non e' un JPEG o se il SOF non si trova.
+ * @param {Uint8Array} buf
+ * @returns {{ width: number, height: number } | null}
+ */
+export function dimensioniJpeg(buf) {
+  if (buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 4 <= buf.length) {
+    if (buf[i] !== 0xff) return null;
+    const tipo = buf[i + 1];
+    // Riempitivo (0xFF ripetuti) e marker senza lunghezza (RSTn, TEM).
+    if (tipo === 0xff) {
+      i++;
+      continue;
+    }
+    if ((tipo >= 0xd0 && tipo <= 0xd7) || tipo === 0x01) {
+      i += 2;
+      continue;
+    }
+    if (tipo === 0xd9 || tipo === 0xda) return null; // fine immagine o dati, prima di un SOF
+    const lunghezza = (buf[i + 2] << 8) | buf[i + 3];
+    // SOF0-SOF15, tranne DHT (C4), JPG (C8) e DAC (CC).
+    if (tipo >= 0xc0 && tipo <= 0xcf && tipo !== 0xc4 && tipo !== 0xc8 && tipo !== 0xcc) {
+      if (i + 9 > buf.length) return null;
+      return { width: (buf[i + 7] << 8) | buf[i + 8], height: (buf[i + 5] << 8) | buf[i + 6] };
+    }
+    i += 2 + lunghezza;
+  }
+  return null;
+}
 
 export const GRUPPI = {
   tutti: 'Per tutti',
@@ -143,6 +181,8 @@ const CSS = `
   }
   .step .testo { margin-top: 12px; font-size: 1.25rem; font-weight: 800; line-height: 1.3; }
   .step .nota { margin-top: 6px; font-size: 1.0625rem; line-height: 1.45; color: var(--text-secondary); }
+  /* Voce con un passo solo, su schermo largo: righe lunghe quanto l'intro. */
+  .step .testo, .step .nota { max-width: 640px; }
   .shot {
     margin: 18px auto 0; width: min(100%, 250px); aspect-ratio: ${IMG_WIDTH} / ${IMG_HEIGHT};
     border-radius: 30px; overflow: hidden; background: var(--pill-quieto-sottile);
@@ -156,7 +196,8 @@ const CSS = `
   .stores { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
   .stores .store-btn { justify-content: center; padding-inline: 14px; }
   .stores .store-name { white-space: nowrap; font-weight: 800; }
-  .more { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-weight: 800; font-size: 1.0625rem; }
+  /* In colonna a ogni larghezza: Prima e Dopo sono domande intere, di lunghezza diversa. */
+  .more { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font-weight: 800; font-size: 1.0625rem; }
   .faq p a, .faq .more a { color: var(--terracotta-scuro); text-decoration: underline; text-underline-offset: 3px; }
 
   /* ----- Indice ------------------------------------------------------------ */
@@ -253,6 +294,7 @@ const FOOTER = `
             <span class="wordmark">InComune</span>
           </a>
           <p class="muted" style="margin-top:12px; font-size: var(--fs-small);">L'app della comunità di Novoli (LE). Fatta nel paese, per il paese.</p>
+          ${FOOTER_INDIPENDENTE}
         </div>
         <div class="site-footer__col">
           <h4>App</h4>

@@ -281,6 +281,36 @@ export const FAQ = [
   // previsti per ogni passo sono in muro-qr-4-dicembre/sdd/task-3-report.md
   // («Testi completi»); i file attesi in faq/img/ sono segnala-evento-1..3.jpg e
   // segnala-scheda-1..3.jpg (img e alt si aggiungono insieme, passo per passo).
+  //
+  // Procedura quando arrivano gli screen (SITO = questo worktree, oggi
+  // "C:\Pjt. InComune\wt-site-faq", o il checkout del sito dopo il merge):
+  //  1. Dalla cartella C:\Pjt. InComune\muro-qr-4-dicembre, per ognuno dei 6
+  //     screen (catture adb 1080 x 2340):
+  //       node strumenti/screen.mjs ritaglia <cattura.png> segnala-evento-1 --wt "SITO" --desc "..."
+  //     (poi segnala-evento-2, -3, segnala-scheda-1, -2, -3). Scrive il PNG
+  //     1080 x 2112 in screen/, il JPG 540 x 1056 in SITO/faq/img/ e la voce in
+  //     screen/elenco.json. Controllo: node strumenti/screen.mjs verifica --wt "SITO".
+  //     Solo screen.mjs garantisce il formato: un JPG esportato a mano in un
+  //     altro formato ferma il generatore (e il test di faq/img/).
+  //  2. Qui sotto, in ognuno dei 6 passi, aggiungere insieme
+  //       img: 'segnala-evento-1.jpg', alt: '...'
+  //     con l'alt di task-3-report.md, voci 11 e 12, copiato com'e'.
+  //     Testi, note e domande non si toccano.
+  //  3. In scripts/faq-contenuti.test.mjs aggiornare SENZA_SCREEN_OGGI (oggi
+  //     [11, 12], poi []): e' l'unico punto che fissa lo stato degli screen,
+  //     gli altri test seguono i dati.
+  //  4. Dalla cartella SITO: node scripts/genera-faq.mjs
+  //     (atteso: «2 file scritti», le pagine di 11 e 12). Con i JPG copiati ma
+  //     senza img/alt, o viceversa, si ferma con exit 1 e dice cosa manca: e'
+  //     normale a meta' strada, non scrive niente.
+  //  5. Dalla cartella SITO: node --test "scripts/*.test.mjs"  (exit 0).
+  //  6. Rigenerare la stampa, dalla cartella muro-qr-4-dicembre:
+  //       node strumenti/stampa.mjs "SITO"
+  //       node --test "test/*.test.mjs"
+  //     (i test leggono il sito da FAQ_WT, di default il worktree di oggi:
+  //     dopo il merge impostare FAQ_WT=SITO. stampa.test.mjs oggi si aspetta i fogli 11 e 12 a solo testo: va
+  //     aggiornato insieme). Poi rileggere i fogli 11 e 12 nel PDF.
+  //  7. Aggiornare questo commento (le voci non sono piu' solo testi).
   {
     n: 11,
     gruppo: 'tutti',

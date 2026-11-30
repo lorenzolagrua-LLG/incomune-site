@@ -66,10 +66,6 @@ test('FAQ: risposta e description non vuote, description al massimo 160 caratter
 const pieno = (s) => typeof s === 'string' && s.trim() !== '';
 const conImg = (passi) => passi.filter((p) => p.img !== undefined);
 
-// Voci che per ora vanno online con i soli testi: gli screen previsti e i loro
-// alt sono in muro-qr-4-dicembre/sdd/task-3-report.md.
-const SENZA_SCREEN = ['segnala-evento', 'segnala-scheda'];
-
 test('FAQ: da 1 a 3 passi per voce, ognuno con testo; img e alt insieme o nessuno dei due', () => {
   for (const v of FAQ) {
     assert.ok(Array.isArray(v.passi), `voce ${v.n}: passi mancanti`);
@@ -87,20 +83,22 @@ test('FAQ: da 1 a 3 passi per voce, ognuno con testo; img e alt insieme o nessun
   }
 });
 
-test('FAQ: stato degli screen, 11 e 12 senza, tutte le altre con uno screen per passo', () => {
+test('FAQ: ogni voce ha uno screen per passo oppure nessuno (niente voci a metà)', () => {
   for (const v of FAQ) {
-    if (SENZA_SCREEN.includes(v.nome)) {
-      for (const p of v.passi) {
-        assert.equal(p.img, undefined, `voce ${v.n}: img inattesa ${p.img}`);
-        assert.equal(p.alt, undefined, `voce ${v.n}: alt inatteso`);
-      }
-    } else {
-      v.passi.forEach((p, i) => assert.ok(pieno(p.img) && pieno(p.alt), `voce ${v.n} passo ${i + 1}: screen mancante`));
-    }
+    const conScreen = v.passi.filter((p) => pieno(p.img) && pieno(p.alt)).length;
+    assert.ok(conScreen === 0 || conScreen === v.passi.length, `voce ${v.n}: ${conScreen} screen su ${v.passi.length} passi`);
   }
+});
+
+// UNICO punto che fissa lo stato attuale degli screen. Quando arrivano gli screen
+// di 11 e 12 (procedura nel commento sopra la voce 11 in faq-contenuti.mjs) si
+// aggiorna solo questa lista: tutti gli altri test ricavano le attese dai dati.
+const SENZA_SCREEN_OGGI = [11, 12];
+
+test(`FAQ: voci senza screen oggi: [${SENZA_SCREEN_OGGI.join(', ')}]`, () => {
   assert.deepEqual(
     FAQ.filter((v) => v.passi.every((p) => p.img === undefined)).map((v) => v.n),
-    [11, 12],
+    SENZA_SCREEN_OGGI,
   );
 });
 
