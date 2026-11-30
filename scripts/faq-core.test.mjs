@@ -153,6 +153,64 @@ test('renderPagina: rifiuta un gruppo sconosciuto', () => {
   assert.throws(() => renderPagina({ ...TUTTI, gruppo: 'altri' }, VOCI));
 });
 
+// ----- Passi senza screen e passi solo web ---------------------------------
+
+const imgDellaPagina = (html) => [...html.matchAll(/<img src="\/faq\/img\/([^"]+)"/g)].map((m) => m[1]);
+const passiDellaPagina = (html) => html.match(/<li class="step">[\s\S]*?<\/li>/g) ?? [];
+
+test('renderPagina: passo senza screen, niente <img> né riquadro, gli altri passi intatti', () => {
+  const [p1, , p3] = TUTTI.passi;
+  const voce = {
+    ...TUTTI,
+    passi: [p1, { testo: 'Scorri fino agli orari.', nota: 'Sono in fondo.' }, p3],
+  };
+  const html = renderPagina(voce, VOCI);
+  const passi = passiDellaPagina(html);
+  assert.equal(passi.length, 3);
+  // Il passo 2 ha numero, testo e nota, ma nessuna immagine e nessun riquadro vuoto.
+  assert.ok(passi[1].includes('<span class="n">2</span>'));
+  assert.ok(passi[1].includes('<p class="testo">Scorri fino agli orari.</p>'));
+  assert.ok(passi[1].includes('<p class="nota">Sono in fondo.</p>'));
+  assert.ok(!passi[1].includes('<img'), passi[1]);
+  assert.ok(!passi[1].includes('class="shot"'), passi[1]);
+  assert.ok(!html.includes('undefined'));
+  // Gli altri due passi restano come con lo screen.
+  assert.deepEqual(imgDellaPagina(html), [p1.img, p3.img]);
+  assert.equal(conta(html, '<div class="shot">'), 2);
+  const conScreen = passiDellaPagina(renderPagina(TUTTI, VOCI));
+  assert.equal(passi[0], conScreen[0]);
+  assert.equal(passi[2], conScreen[2]);
+});
+
+test('renderPagina: voce tutta senza screen, passi in colonna e nessuna immagine', () => {
+  const voce = {
+    ...TUTTI,
+    passi: [{ testo: 'Apri il profilo.' }, { testo: 'Tocca «Un evento».', nota: 'È in fondo.' }],
+  };
+  const html = renderPagina(voce, VOCI);
+  assert.equal(passiDellaPagina(html).length, 2);
+  assert.deepEqual(imgDellaPagina(html), []);
+  assert.ok(!html.includes('class="shot"'));
+  assert.ok(html.includes('<ol class="steps steps--testo">'));
+  // La pagina con gli screen non cambia classe.
+  assert.ok(renderPagina(TUTTI, VOCI).includes('<ol class="steps">'));
+  // Il CSS tiene i passi solo testo in colonna anche su schermo largo.
+  assert.match(html, /\.steps--testo\s*\{[^}]*grid-auto-flow:\s*row/);
+});
+
+test('renderPagina: img senza alt, o alt senza img, viene rifiutato', () => {
+  const [p1] = TUTTI.passi;
+  assert.throws(() => renderPagina({ ...TUTTI, passi: [{ testo: p1.testo, img: p1.img }] }, VOCI), /manca alt/);
+  assert.throws(() => renderPagina({ ...TUTTI, passi: [{ testo: p1.testo, alt: p1.alt }] }, VOCI), /manca img/);
+  assert.throws(() => renderPagina({ ...TUTTI, passi: [{ ...p1, alt: '  ' }] }, VOCI), /manca alt/);
+});
+
+test('renderPagina: un passo soloWeb compare sulla pagina come gli altri', () => {
+  const passi = TUTTI.passi.map((p, i) => (i === 2 ? { ...p, soloWeb: true } : p));
+  const html = renderPagina({ ...TUTTI, passi }, VOCI);
+  assert.equal(html, renderPagina(TUTTI, VOCI));
+});
+
 // ----- renderIndice ---------------------------------------------------------
 
 test('renderIndice: un link per voce, in ordine di n, sotto i due gruppi', () => {

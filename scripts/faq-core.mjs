@@ -18,8 +18,12 @@ export const GRUPPI = {
 
 /**
  * Una domanda frequente.
- * @typedef {{ testo: string, nota?: string, img: string, alt: string }} Passo
+ * @typedef {{ testo: string, nota?: string, img?: string, alt?: string, soloWeb?: boolean }} Passo
  *   `img` e' il nome del file in `faq/img/` (es. `raccolta-differenziata-1.jpg`), 540 x 1056.
+ *   `img` e `alt` sono facoltativi ma vanno insieme: o entrambi o nessuno. Senza, il
+ *   passo e' solo testo (niente immagine e niente riquadro dello screen).
+ *   `soloWeb: true`: il passo compare sulla pagina web ma non sul foglio A4 stampato
+ *   (lo legge la stampa; `renderPagina` lo ignora).
  * @typedef {{
  *   n: number,
  *   gruppo: 'tutti' | 'gestori',
@@ -112,6 +116,8 @@ const CSS = `
     border: 6px solid var(--bruno-seppia); box-shadow: var(--shadow-lg);
   }
   .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  /* Senza screen i passi sono corti: meno spazio tra uno e l'altro. */
+  .steps--testo { gap: 24px; }
 
   /* ----- App, indice, supporto -------------------------------------------- */
   .stores { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
@@ -143,6 +149,11 @@ const CSS = `
     /* Testi di lunghezza diversa: gli screen restano allineati in fondo al passo. */
     .step .shot { margin-top: auto; }
     .step > p:last-of-type { margin-bottom: 18px; }
+    /* Voce senza screen: i passi restano in colonna, larghi quanto l'intro. */
+    .steps.steps--testo {
+      grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; max-width: 640px;
+    }
+    .steps--testo .step > p:last-of-type { margin-bottom: 0; }
     .stores { max-width: 520px; }
   }
 `;
@@ -240,12 +251,25 @@ const FOOTER = `
 
 // ----- Pagina di una voce ---------------------------------------------------
 
+const pieno = (s) => typeof s === 'string' && s.trim() !== '';
+
+/** Lo screen del passo c'e'? `img` e `alt` vanno insieme, altrimenti errore. */
+function haScreen(passo, i, nome) {
+  const img = pieno(passo.img);
+  const alt = pieno(passo.alt);
+  if (img && !alt) throw new Error(`passo ${i + 1} di «${nome}»: manca alt (img e alt vanno insieme)`);
+  if (alt && !img) throw new Error(`passo ${i + 1} di «${nome}»: manca img (img e alt vanno insieme)`);
+  return img;
+}
+
 function renderPasso(passo, i) {
   const nota = passo.nota ? `\n          <p class="nota">${escapeHtml(passo.nota)}</p>` : '';
+  const shot = pieno(passo.img)
+    ? `\n          <div class="shot"><img src="/faq/img/${escapeHtml(passo.img)}" width="${IMG_WIDTH}" height="${IMG_HEIGHT}" alt="${escapeHtml(passo.alt)}"></div>`
+    : '';
   return `        <li class="step">
           <span class="n">${i + 1}</span>
-          <p class="testo">${escapeHtml(passo.testo)}</p>${nota}
-          <div class="shot"><img src="/faq/img/${escapeHtml(passo.img)}" width="${IMG_WIDTH}" height="${IMG_HEIGHT}" alt="${escapeHtml(passo.alt)}"></div>
+          <p class="testo">${escapeHtml(passo.testo)}</p>${nota}${shot}
         </li>`;
 }
 
@@ -263,6 +287,9 @@ export function renderPagina(voce, tutte) {
   const dopo = i >= 0 && i < ordinate.length - 1 ? ordinate[i + 1] : null;
   const vicina = (v, etichetta) =>
     v ? `\n        <a href="${pathFaq(v.nome)}">${etichetta}: «${escapeHtml(senzaVirgolette(v.domanda))}»</a>` : '';
+  // Nessuno screen nella voce: i passi restano in colonna anche su schermo largo.
+  const conScreen = voce.passi.map((p, k) => haScreen(p, k, voce.nome)).some(Boolean);
+  const classeSteps = conScreen ? 'steps' : 'steps steps--testo';
 
   return `${head({ title: domanda, description: voce.description, url: urlFaq(voce.nome) })}
   <main class="faq pagina">
@@ -273,7 +300,7 @@ export function renderPagina(voce, tutte) {
         <h1>«${escapeHtml(domanda)}»</h1>
         <p class="big">${escapeHtml(voce.risposta)}</p>
       </div>
-      <ol class="steps">
+      <ol class="${classeSteps}">
 ${voce.passi.map(renderPasso).join('\n')}
       </ol>
     </section>
