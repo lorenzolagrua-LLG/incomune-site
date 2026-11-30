@@ -10,11 +10,11 @@ export const FAQ = [
     n: 1,
     gruppo: 'tutti',
     nome: 'raccolta-differenziata',
-    domanda: "«Che giorno passa l'umido?»",
+    domanda: '«Che giorno passa la plastica?»',
     risposta:
-      "Apri la scheda del Comune di Novoli dal menu in alto a sinistra. Su «Info utili» c'è la Raccolta differenziata: cosa esporre oggi, la prossima raccolta e tutta la settimana.",
+      "Apri la scheda del Comune di Novoli dal menu in alto a sinistra. Su «Info utili» c'è la Raccolta differenziata: cosa tirare fuori oggi, la prossima raccolta e tutta la settimana.",
     description:
-      "Che giorno passa l'umido a Novoli? Su InComune la raccolta differenziata è nella scheda del Comune, giorno per giorno.",
+      'Che giorno passa la plastica a Novoli? Su InComune la raccolta differenziata è nella scheda del Comune, giorno per giorno.',
     passi: [
       {
         testo: 'Apri la scheda del Comune e tocca «Info utili»',
@@ -24,15 +24,15 @@ export const FAQ = [
       },
       {
         testo: 'Tocca «Raccolta differenziata»',
-        nota: 'Su «Oggi» vedi cosa si raccoglie oggi e la prossima raccolta. Più sotto ci sono il numero verde e il calendario del gestore.',
+        nota: 'Su «Oggi» vedi cosa tirare fuori oggi e la prossima raccolta. Scorri di lato per i giorni dopo. Più sotto ci sono il numero verde e il calendario del gestore.',
         img: 'raccolta-differenziata-2.jpg',
-        alt: 'La raccolta differenziata sulla vista Oggi, con la prossima raccolta e il numero verde',
+        alt: 'La raccolta differenziata sulla vista Oggi, scorsa al lunedì con Plastica e metalli e Organico, la prossima raccolta e il numero verde',
       },
       {
         testo: 'Tocca «Settimana» per vedere tutti i giorni',
-        nota: "Giorno per giorno, i rifiuti da esporre. Nell'app l'umido si chiama Organico. Con le frecce cambi settimana.",
+        nota: 'Giorno per giorno, cosa tirare fuori. Con le frecce cambi settimana.',
         img: 'raccolta-differenziata-3.jpg',
-        alt: 'La raccolta differenziata sulla vista Settimana, con i rifiuti da esporre giorno per giorno',
+        alt: 'La raccolta differenziata sulla vista Settimana, con cosa tirare fuori giorno per giorno',
       },
     ],
   },
@@ -40,7 +40,7 @@ export const FAQ = [
     n: 2,
     gruppo: 'tutti',
     nome: 'uffici-comune',
-    domanda: "«A che ora apre l'ufficio del Comune?»",
+    domanda: "«A che ora apre l'ufficio protocollo?»",
     risposta:
       'Apri la scheda del Comune di Novoli dal menu in alto a sinistra. Su «Info utili», alla voce Uffici comunali, ogni ufficio ha i suoi giorni e orari di apertura.',
     description:
@@ -59,7 +59,7 @@ export const FAQ = [
       },
       {
         testo: 'Tocca un ufficio per vedere i suoi orari',
-        nota: "Ogni ufficio, dall'Anagrafe al Protocollo, ha i suoi giorni di apertura e le note utili, come da dove si entra.",
+        nota: "Ogni ufficio, dall'Anagrafe al Protocollo, ha i suoi giorni di apertura e le note utili, come anche da dove si entra.",
         img: 'uffici-comune-3.jpg',
         alt: "L'elenco degli uffici comunali con l'ufficio Protocollo aperto e i suoi orari giorno per giorno",
       },
@@ -181,7 +181,7 @@ export const FAQ = [
     nome: 'prenotare',
     domanda: '«Come prenoto un appuntamento?»',
     risposta:
-      "Se un'attività accetta prenotazioni, nella sua scheda c'è «Prenota un appuntamento»: scegli servizio e orario, senza telefonare. Se il pulsante non c'è, quell'attività non prenota dall'app.",
+      "Se un'attività accetta prenotazioni, nella sua scheda c'è «Prenota un appuntamento»: scegli servizio e orario, senza telefonare. Se il pulsante non c'è, in quell'attività non si prenota dall'app.",
     description:
       "Prenotare un appuntamento da un'attività di Novoli con InComune: servizio, giorno e orario dall'app, e come disdire.",
     passi: [
@@ -239,7 +239,7 @@ export const FAQ = [
     n: 9,
     gruppo: 'tutti',
     nome: 'preferiti-e-notifiche',
-    domanda: '«Come faccio a non perdermi niente?»',
+    domanda: '«Come faccio a non perdermi nessun evento e nessuna novità?»',
     risposta:
       'Salva con la stellina le attività, le associazioni e le chiese che ti interessano: ti arriva una notifica quando pubblicano un evento o un post. Dalla campanella scegli quali notifiche ricevere.',
     description:
@@ -331,7 +331,7 @@ export const FAQ = [
       },
       {
         testo: 'Compila titolo, giorno, ora e indirizzo, poi invia',
-        nota: "Se ce l'hai, aggiungi la locandina. Quando il team l'ha controllata ti avvisiamo con una notifica.",
+        nota: "Se ce l'hai, aggiungi la locandina. Quando il team l'ha controllato ti avvisiamo con una notifica.",
       },
     ],
   },
@@ -394,7 +394,7 @@ export const FAQ = [
     nome: 'pubblica-post-ed-eventi',
     domanda: '«Come pubblico un post o un evento?»',
     risposta:
-      'Nella scheda della tua attività o associazione tocca il pulsante arancione in basso a destra: «Post» per una novità, «Evento» per un appuntamento. Il post esce subito, l\'evento dopo il controllo del team di InComune.',
+      "Nella scheda della tua attività o associazione tocca il pulsante arancione in basso a destra e scegli «Post» o «Evento». Il post esce subito, mentre l'evento viene pubblicato solo dopo il controllo del team di InComune.",
     description:
       'Gestisci una scheda su InComune? Pubblica post ed eventi dalla tua scheda: chi ha salvato la tua pagina a Novoli riceve la notifica.',
     passi: [
