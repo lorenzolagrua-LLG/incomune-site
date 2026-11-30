@@ -6,8 +6,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
+  SUPPORTO_LI,
   aggiornaSitemap,
   aggiungiLinkFooter,
+  aggiungiLinkSupporto,
   conFineRiga,
   erroriTesto,
   fineRigaDi,
@@ -252,9 +254,13 @@ test('renderIndice: canonical, supporto, indicizzata, senza JavaScript', () => {
 const URLS = [urlFaq(), ...VOCI.map((v) => urlFaq(v.nome))];
 const togliAggiunte = (xml) =>
   xml.split(/(?<=\n)/).filter((riga) => !URLS.some((u) => riga.includes(`<loc>${u}</loc>`))).join('');
+// La sitemap vera senza le righe /faq/ (che genera-faq.mjs ha gia' scritto):
+// questi test provano la funzione, non lo stato del file.
+const sitemapSenzaFaq = () =>
+  leggi('sitemap.xml').split(/(?<=\n)/).filter((riga) => !riga.includes('<loc>https://incomune.app/faq/')).join('');
 
 test('aggiornaSitemap: ogni URL una volta, righe esistenti intatte', () => {
-  const xml = leggi('sitemap.xml');
+  const xml = sitemapSenzaFaq();
   const out = aggiornaSitemap(xml, URLS);
   for (const u of URLS) assert.equal(conta(out, `<loc>${u}</loc>`), 1, u);
   assert.equal(togliAggiunte(out), xml);
@@ -265,7 +271,7 @@ test('aggiornaSitemap: ogni URL una volta, righe esistenti intatte', () => {
 });
 
 test('aggiornaSitemap: idempotente, anche con URL ripetuti in ingresso', () => {
-  const xml = leggi('sitemap.xml');
+  const xml = sitemapSenzaFaq();
   const una = aggiornaSitemap(xml, URLS);
   assert.equal(aggiornaSitemap(una, URLS), una);
   assert.equal(aggiornaSitemap(xml, [...URLS, ...URLS]), una);
@@ -273,7 +279,7 @@ test('aggiornaSitemap: idempotente, anche con URL ripetuti in ingresso', () => {
 });
 
 test('aggiornaSitemap: lastmod solo sulle URL aggiunte da questa chiamata', () => {
-  const xml = leggi('sitemap.xml');
+  const xml = sitemapSenzaFaq();
   const prima = aggiornaSitemap(xml, [urlFaq()], '2026-11-30');
   assert.ok(prima.includes(`<url><loc>${urlFaq()}</loc><lastmod>2026-11-30</lastmod></url>`));
   const dopo = aggiornaSitemap(prima, URLS, '2026-12-01');
@@ -296,22 +302,58 @@ const CON_APP = [
   'termini/index.html',
 ];
 
+// Il file vero senza la riga del link (che genera-faq.mjs ha gia' scritto).
+const LINK_RIGA_RE = /[ \t]*<a href="\/faq\/">Domande frequenti<\/a>\r?\n/;
+
 for (const file of CON_APP) {
   test(`aggiungiLinkFooter: ${file}`, () => {
-    const html = leggi(file);
+    const html = leggi(file).replace(LINK_RIGA_RE, '');
+    assert.ok(!html.includes(FOOTER_LINK));
     const out = aggiungiLinkFooter(html);
     assert.equal(conta(out, FOOTER_LINK), 1);
     // Subito dopo «Supporto», dentro la colonna App.
     const col = out.match(/<div class="site-footer__col">\s*<h4>App<\/h4>[\s\S]*?<\/div>/)[0];
     assert.match(col, /<a href="\/supporto\/">Supporto<\/a>\r?\n[ \t]*<a href="\/faq\/">Domande frequenti<\/a>/);
     assert.equal(aggiungiLinkFooter(out), out);
-    assert.equal(out.replace(/[ \t]*<a href="\/faq\/">Domande frequenti<\/a>\r?\n/, ''), html);
+    assert.equal(out.replace(LINK_RIGA_RE, ''), html);
   });
 }
 
 test('aggiungiLinkFooter: pagina senza colonna App resta invariata', () => {
   const html = leggi('scarica/index.html');
   assert.equal(aggiungiLinkFooter(html), html);
+});
+
+// ----- aggiungiLinkSupporto -------------------------------------------------
+
+const LI_FAQ_RE = /[ \t]*<li><a href="\/faq\/">[^<]*<\/a><\/li>\r?\n/g;
+const listaDopo = (html, h2) => html.slice(html.indexOf(`<h2>${h2}</h2>`)).match(/<ul>[\s\S]*?<\/ul>/)[0];
+
+test('aggiungiLinkSupporto: un <li> in «Risorse utili» e uno in «Useful resources», in cima', () => {
+  const base = leggi('supporto/index.html').replace(LI_FAQ_RE, '');
+  assert.ok(!base.includes('<li><a href="/faq/">'));
+  const out = aggiungiLinkSupporto(base);
+  const it = listaDopo(out, 'Risorse utili');
+  const en = listaDopo(out, 'Useful resources');
+  assert.equal(conta(it, SUPPORTO_LI.it), 1);
+  assert.equal(conta(en, SUPPORTO_LI.en), 1);
+  assert.equal(conta(out, SUPPORTO_LI.it), 1);
+  assert.equal(conta(out, SUPPORTO_LI.en), 1);
+  // Primo elemento della lista, con lo stesso rientro e lo stesso a capo degli altri.
+  assert.match(it, /^<ul>(\r?\n)([ \t]*)<li><a href="\/faq\/">[^<]*<\/a><\/li>\1\2<li>/);
+  assert.match(en, /^<ul>(\r?\n)([ \t]*)<li><a href="\/faq\/">[^<]*<\/a><\/li>\1\2<li>/);
+  // Solo due righe in più, nient'altro cambia.
+  assert.equal(out.replace(LI_FAQ_RE, ''), base);
+  assert.equal(out.split('\n').length, base.split('\n').length + 2);
+});
+
+test('aggiungiLinkSupporto: idempotente; senza le due liste si ferma con un errore', () => {
+  const base = leggi('supporto/index.html').replace(LI_FAQ_RE, '');
+  const out = aggiungiLinkSupporto(base);
+  assert.equal(aggiungiLinkSupporto(out), out);
+  assert.throws(() => aggiungiLinkSupporto('<html><body></body></html>'), /Risorse utili/);
+  const soloIt = base.replace('<h2>Useful resources</h2>', '<h2>Altro</h2>');
+  assert.throws(() => aggiungiLinkSupporto(soloIt), /Useful resources/);
 });
 
 // ----- erroriTesto ----------------------------------------------------------

@@ -501,3 +501,34 @@ export function aggiungiLinkFooter(html) {
   const dove = col.index + sup.index + sup[0].length;
   return html.slice(0, dove) + sup[1] + FOOTER_LINK + sup[2] + html.slice(dove);
 }
+
+// ----- Link alle FAQ in supporto/ -------------------------------------------
+
+export const SUPPORTO_LI = {
+  it: `<li><a href="/faq/">Domande frequenti sull'uso dell'app</a></li>`,
+  en: '<li><a href="/faq/">Frequently asked questions (in Italian)</a></li>',
+};
+
+/**
+ * Mette il link alle FAQ in cima alla lista «Risorse utili» (parte italiana) e
+ * «Useful resources» (parte inglese) di `supporto/index.html`, con lo stesso
+ * rientro e a capo degli altri `<li>`. Una lista che ha gia' un link a `/faq/`
+ * resta com'e'. Se una delle due liste non si trova, lancia un errore (la
+ * pagina e' cambiata: meglio fermarsi che scrivere nel posto sbagliato).
+ * @param {string} html
+ */
+export function aggiungiLinkSupporto(html) {
+  let out = html;
+  for (const [h2, li] of [
+    ['Risorse utili', SUPPORTO_LI.it],
+    ['Useful resources', SUPPORTO_LI.en],
+  ]) {
+    const m = new RegExp(`<h2>${h2}</h2>\\s*<ul>(\\r?\\n)([ \\t]*)<li>`).exec(out);
+    if (!m) throw new Error(`supporto: lista «${h2}» non trovata`);
+    const fine = out.indexOf('</ul>', m.index);
+    if (out.slice(m.index, fine).includes('href="/faq/"')) continue;
+    const dove = m.index + m[0].length - '<li>'.length;
+    out = out.slice(0, dove) + li + m[1] + m[2] + out.slice(dove);
+  }
+  return out;
+}

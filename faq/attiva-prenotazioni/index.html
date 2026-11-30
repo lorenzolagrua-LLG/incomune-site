@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Come attivo le prenotazioni? | InComune Novoli</title>
+<meta name="description" content="Hai un&#39;attività a Novoli? Attiva le prenotazioni su InComune: imposti servizi e orari, e i clienti prenotano dall&#39;app senza telefonare.">
+<link rel="canonical" href="https://incomune.app/faq/attiva-prenotazioni/">
+
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/assets/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F17100">
+
+<meta property="og:title" content="Come attivo le prenotazioni?">
+<meta property="og:description" content="Hai un&#39;attività a Novoli? Attiva le prenotazioni su InComune: imposti servizi e orari, e i clienti prenotano dall&#39;app senza telefonare.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://incomune.app/faq/attiva-prenotazioni/">
+<meta property="og:image" content="https://incomune.app/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="it_IT">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preload" href="/assets/fonts/Nunito-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/assets/fonts/Nunito-800.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/assets/fonts/DMSerifDisplay-400.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+
+<style>
+  .faq { --colw: 480px; }
+  .faq .col { width: 100%; max-width: var(--colw); margin-inline: auto; }
+  .sec { padding: 48px 26px; }
+  .sec + .sec { border-top: 1px solid color-mix(in srgb, var(--border) 55%, transparent); }
+  .kicker {
+    font-size: 0.8125rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.12em; color: var(--terracotta-scuro); margin-bottom: 14px;
+  }
+  .faq h1, .faq h2 {
+    font-family: var(--font-serif); font-weight: 400; letter-spacing: 0; text-wrap: balance;
+  }
+  .faq h1 { font-size: clamp(2.15rem, 1.6rem + 2.4vw, 3rem); line-height: 1.06; }
+  .faq h2 { font-size: 1.75rem; line-height: 1.1; }
+  .big { font-size: 1.25rem; line-height: 1.45; margin-top: 18px; }
+  .soft { color: var(--text-secondary); }
+
+  /* ----- Passi: in colonna sul telefono, affiancati su schermo largo -------- */
+  .steps { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 34px; margin-top: 30px; }
+  .step { min-width: 0; display: flex; flex-direction: column; }
+  .step .n {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+    background: var(--terracotta); color: #fff; font-weight: 800; font-size: 1.25rem;
+  }
+  .step .testo { margin-top: 12px; font-size: 1.25rem; font-weight: 800; line-height: 1.3; }
+  .step .nota { margin-top: 6px; font-size: 1.0625rem; line-height: 1.45; color: var(--text-secondary); }
+  .shot {
+    margin: 18px auto 0; width: min(100%, 250px); aspect-ratio: 540 / 1056;
+    border-radius: 30px; overflow: hidden; background: var(--pill-quieto-sottile);
+    border: 6px solid var(--bruno-seppia); box-shadow: var(--shadow-lg);
+  }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  /* Senza screen i passi sono corti: meno spazio tra uno e l'altro. */
+  .steps--testo { gap: 24px; }
+
+  /* ----- App, indice, supporto -------------------------------------------- */
+  .stores { margin-top: 22px; display: flex; flex-direction: column; gap: 12px; }
+  .stores .store-btn { justify-content: center; padding-inline: 14px; }
+  .stores .store-name { white-space: nowrap; font-weight: 800; }
+  .more { display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-weight: 800; font-size: 1.0625rem; }
+  .faq p a, .faq .more a { color: var(--terracotta-scuro); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* ----- Indice ------------------------------------------------------------ */
+  .lista { list-style: none; margin-top: 18px; display: grid; gap: 10px; }
+  .lista a {
+    display: flex; gap: 14px; align-items: baseline; padding: 14px 16px;
+    background: var(--surface); border-radius: var(--r-card); box-shadow: var(--shadow-sm);
+    border: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+    font-size: 1.125rem; font-weight: 800; line-height: 1.35;
+  }
+  .lista a { color: var(--text); }
+  .lista a:hover { color: var(--terracotta-scuro); text-decoration: none; }
+  .lista .num { flex: none; min-width: 1.6em; color: var(--terracotta-scuro); font-variant-numeric: tabular-nums; }
+
+  @media (min-width: 640px) {
+    .stores { flex-direction: row; }
+    .stores .store-btn { flex: 1 1 0; }
+  }
+  @media (min-width: 900px) {
+    .faq.pagina { --colw: 960px; }
+    .faq.pagina .intro { max-width: 640px; }
+    .steps { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-columns: none; }
+    /* Testi di lunghezza diversa: gli screen restano allineati in fondo al passo. */
+    .step .shot { margin-top: auto; }
+    .step > p:last-of-type { margin-bottom: 18px; }
+    /* Voce senza screen: i passi restano in colonna, larghi quanto l'intro. */
+    .steps.steps--testo {
+      grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; max-width: 640px;
+    }
+    .steps--testo .step > p:last-of-type { margin-bottom: 0; }
+    .stores { max-width: 520px; }
+  }
+</style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand-lockup" href="/" aria-label="InComune, home">
+        <img class="logo-mark" src="/assets/logo-in.svg" alt="" width="23" height="30">
+        <span class="wordmark">InComune</span>
+      </a>
+      <nav>
+        <a href="/">Home</a>
+        <a href="/supporto/">Supporto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="faq pagina">
+    <div class="col">
+    <section class="sec">
+      <div class="intro">
+        <p class="kicker">Per chi gestisce · 15</p>
+        <h1>«Come attivo le prenotazioni?»</h1>
+        <p class="big">Apri il profilo e, sotto la tua attività, tocca «Pannello amministratore». Dal riquadro «Attiva le prenotazioni» imposti in pochi passi servizi, giorni e orari, e se confermi tu ogni richiesta o in automatico.</p>
+      </div>
+      <ol class="steps">
+        <li class="step">
+          <span class="n">1</span>
+          <p class="testo">Nel pannello tocca «Attiva le prenotazioni»</p>
+          <p class="nota">Scegli i servizi con durata e prezzo, i giorni, gli orari e fino a quando si può disdire. Poi le richieste arrivano nel riquadro «Prenotazioni».</p>
+          <div class="shot"><img src="/faq/img/attiva-prenotazioni-1.jpg" width="540" height="1056" alt="La schermata Gestisci pagina con la propria attività e i riquadri Eventi, Attiva le prenotazioni e Post"></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="sec">
+      <h2>Non hai ancora l'app?</h2>
+      <p class="big soft">InComune è gratis, per iPhone e Android.</p>
+      <div class="stores">
+      <a class="store-btn" data-store="ios" href="https://apps.apple.com/app/id6761307454" aria-label="Scarica InComune su App Store">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        <span class="store-label"><span class="store-small">Scarica su</span><span class="store-name">App Store</span></span>
+      </a>
+      <a class="store-btn" data-store="android" href="https://play.google.com/store/apps/details?id=app.incomune" aria-label="Scarica InComune su Google Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5v-17c0-.59.34-1.11.84-1.35L13.69 12l-9.85 9.85c-.5-.24-.84-.76-.84-1.35zm13.81-5.38L6.05 21.34l8.49-8.49 2.27 2.27zm.91-.91L19.59 12l-1.87-2.21-2.27 2.27 2.27 2.15zM6.05 2.66l10.76 6.22-2.27 2.27-8.49-8.49z"/></svg>
+        <span class="store-label"><span class="store-small">Scarica su</span><span class="store-name">Google Play</span></span>
+      </a>
+      </div>
+      <p class="big soft">Dal telefono puoi anche aprire <a href="/scarica/">incomune.app/scarica</a>: riconosce da solo quale store ti serve.</p>
+    </section>
+
+    <nav class="sec more" aria-label="Altre domande">
+      <a href="/faq/">← Tutte le domande</a>
+      <a href="/supporto/">Serve altro? Scrivici</a>
+        <a href="/faq/pubblica-post-ed-eventi/">Prima: «Come pubblico un post o un evento?»</a>
+    </nav>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div style="max-width: 280px;">
+          <a class="brand-lockup" href="/" aria-label="InComune, home">
+            <img class="logo-mark" src="/assets/logo-in.svg" alt="" width="23" height="30">
+            <span class="wordmark">InComune</span>
+          </a>
+          <p class="muted" style="margin-top:12px; font-size: var(--fs-small);">L'app della comunità di Novoli (LE). Fatta nel paese, per il paese.</p>
+        </div>
+        <div class="site-footer__col">
+          <h4>App</h4>
+          <a href="/#funzioni">Cosa fa</a>
+          <a href="/#scarica">Scarica</a>
+          <a href="/supporto/">Supporto</a>
+          <a href="/faq/">Domande frequenti</a>
+        </div>
+        <div class="site-footer__col">
+          <h4>Legale</h4>
+          <a href="/privacy-policy/">Privacy</a>
+          <a href="/termini/">Termini</a>
+          <a href="/accessibilita/">Accessibilità</a>
+        </div>
+        <div class="site-footer__col">
+          <h4>Contatti</h4>
+          <a href="mailto:info@incomune.app">info@incomune.app</a>
+          <a href="https://instagram.com/incomune_novoli" target="_blank" rel="noopener">Instagram</a>
+          <a href="https://facebook.com/app.incomune" target="_blank" rel="noopener">Facebook</a>
+        </div>
+      </div>
+      <div class="site-footer__bottom">© 2026 InComune · incomune.app</div>
+    </div>
+  </footer>
+
+</body>
+</html>
