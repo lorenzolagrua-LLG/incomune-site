@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 import {
   aggiornaSitemap,
   aggiungiLinkFooter,
+  conFineRiga,
   erroriTesto,
+  fineRigaDi,
   renderIndice,
   renderPagina,
   urlFaq,
@@ -329,4 +331,135 @@ test('erroriTesto: 4 dicembre e parole interne', () => {
 test('erroriTesto: testo pulito', () => {
   assert.deepEqual(erroriTesto('Apri la scheda del Comune.'), []);
   assert.deepEqual(erroriTesto('Tocca «Raccolta differenziata»: trovi la settimana, giorno per giorno.'), []);
+});
+
+// ----- Virgolette della domanda ----------------------------------------------
+
+test('domanda: si tolgono solo le «» esterne, le interne restano (pagina, indice, link vicini)', () => {
+  const voce = { ...TUTTI, domanda: '«Dove trovo «Cimitero» nella scheda?»' };
+  const tutte = [voce, GESTORI];
+  const html = renderPagina(voce, tutte);
+  assert.ok(html.includes('<h1>«Dove trovo «Cimitero» nella scheda?»</h1>'));
+  assert.ok(html.includes('<title>Dove trovo «Cimitero» nella scheda? | InComune Novoli</title>'));
+  assert.ok(html.includes('<meta property="og:title" content="Dove trovo «Cimitero» nella scheda?">'));
+  assert.ok(renderIndice(tutte).includes('<span>«Dove trovo «Cimitero» nella scheda?»</span>'));
+  assert.ok(renderPagina(GESTORI, tutte).includes('Prima: «Dove trovo «Cimitero» nella scheda?»</a>'));
+  // Senza «» esterne le interne non si toccano.
+  const senza = { ...TUTTI, domanda: 'Dove trovo «Cimitero»?' };
+  assert.ok(renderPagina(senza, [senza, GESTORI]).includes('<h1>«Dove trovo «Cimitero»?»</h1>'));
+  // «A» o «B»: comincia con « e finisce con », ma non sono una coppia.
+  const due = { ...TUTTI, domanda: '«Cimitero» o «Chiesa»' };
+  assert.ok(renderPagina(due, [due, GESTORI]).includes('<title>«Cimitero» o «Chiesa» | InComune Novoli</title>'));
+});
+
+// ----- Escape su tutti i campi di testo ---------------------------------------
+
+test('escape HTML su domanda, risposta, description, testo, nota e alt (pagina, indice, link vicini)', () => {
+  const grezzo = (campo) => `${campo}9 <b>&"'`;
+  const esc = (campo) => `${campo}9 &lt;b&gt;&amp;&quot;&#39;`;
+  const voce = {
+    ...TUTTI,
+    domanda: grezzo('D'),
+    risposta: grezzo('R'),
+    description: grezzo('S'),
+    passi: [{ testo: grezzo('T'), nota: grezzo('N'), img: 'orari-cimitero-1.jpg', alt: grezzo('A') }],
+  };
+  const tutte = [voce, GESTORI];
+  const html = renderPagina(voce, tutte);
+  assert.ok(html.includes(`<title>${esc('D')} | InComune Novoli</title>`));
+  assert.ok(html.includes(`<meta property="og:title" content="${esc('D')}">`));
+  assert.ok(html.includes(`<h1>«${esc('D')}»</h1>`));
+  assert.ok(html.includes(`<p class="big">${esc('R')}</p>`));
+  assert.ok(html.includes(`<meta name="description" content="${esc('S')}">`));
+  assert.ok(html.includes(`<meta property="og:description" content="${esc('S')}">`));
+  assert.ok(html.includes(`<p class="testo">${esc('T')}</p>`));
+  assert.ok(html.includes(`<p class="nota">${esc('N')}</p>`));
+  assert.ok(html.includes(`alt="${esc('A')}"`));
+  const indice = renderIndice(tutte);
+  assert.ok(indice.includes(`<span>«${esc('D')}»</span>`));
+  const vicina = renderPagina(GESTORI, tutte);
+  assert.ok(vicina.includes(`Prima: «${esc('D')}»</a>`));
+  for (const h of [html, indice, vicina]) {
+    assert.ok(!h.includes('<b>'));
+    assert.ok(!/9 <b>|&"'/.test(h));
+  }
+});
+
+// ----- Validazione delle voci ----------------------------------------------
+
+test('validazione: n intero da 1 in su', () => {
+  for (const n of [0, -1, 1.5, '3', Number.NaN, undefined]) {
+    const tutte = [{ ...TUTTI, n }, GESTORI];
+    assert.throws(() => renderIndice(tutte), /n non valido/, String(n));
+    assert.throws(() => renderPagina(tutte[0], tutte), /n non valido/, String(n));
+    assert.throws(() => renderPagina(GESTORI, tutte), /n non valido/, String(n));
+  }
+});
+
+test('validazione: nome slug, img nome di file semplice', () => {
+  const nome = [{ ...TUTTI, nome: 'Orari Cimitero' }, GESTORI];
+  assert.throws(() => renderIndice(nome), /nome FAQ non valido/);
+  for (const img of ['../x.jpg', 'img/x.jpg', 'x".jpg', 'x.jpg?a=1', 'X.JPG', 'x.gif', 'x', ' x.jpg']) {
+    const tutte = [{ ...TUTTI, passi: [{ testo: 'Apri.', img, alt: 'Uno screen' }] }, GESTORI];
+    assert.throws(() => renderIndice(tutte), /img non valida/, img);
+    assert.throws(() => renderPagina(tutte[0], tutte), /img non valida/, img);
+  }
+});
+
+test('validazione: niente doppioni di nome o di n', () => {
+  const stessoNome = [TUTTI, { ...GESTORI, nome: TUTTI.nome }];
+  assert.throws(() => renderIndice(stessoNome), /nome ripetuto/);
+  assert.throws(() => renderPagina(TUTTI, stessoNome), /nome ripetuto/);
+  const stessoN = [TUTTI, { ...GESTORI, n: TUTTI.n }];
+  assert.throws(() => renderIndice(stessoN), /n ripetuto/);
+  assert.throws(() => renderPagina(TUTTI, stessoN), /n ripetuto/);
+});
+
+test('validazione: almeno un passo, ognuno con testo', () => {
+  for (const passi of [[], undefined, [{ testo: '  ' }], [{ nota: 'Solo nota.' }]]) {
+    const tutte = [{ ...TUTTI, passi }, GESTORI];
+    assert.throws(() => renderIndice(tutte), /passo|passi/, JSON.stringify(passi));
+    assert.throws(() => renderPagina(tutte[0], tutte), /passo|passi/, JSON.stringify(passi));
+  }
+});
+
+test('validazione: le voci valide passano', () => {
+  assert.doesNotThrow(() => renderIndice(VOCI));
+  for (const v of VOCI) assert.doesNotThrow(() => renderPagina(v, VOCI));
+});
+
+// ----- Piè di pagina: niente deriva da quello del sito ------------------------
+
+const blocco = (s, da, a) => {
+  const t = s.replace(/\r\n/g, '\n');
+  const i = t.indexOf(da);
+  assert.ok(i >= 0, `${da} assente`);
+  return t.slice(i, t.indexOf(a, i) + a.length);
+};
+const footerDi = (s) => blocco(s, '<footer class="site-footer">', '</footer>');
+
+test('piè di pagina delle pagine FAQ uguale a quello di supporto/ col link alle FAQ', () => {
+  const atteso = footerDi(aggiungiLinkFooter(leggi('supporto/index.html')));
+  assert.equal(conta(atteso, FOOTER_LINK), 1);
+  assert.equal(footerDi(renderPagina(TUTTI, VOCI)), atteso);
+  assert.equal(footerDi(renderIndice(VOCI)), atteso);
+});
+
+// ----- Fine riga ------------------------------------------------------------
+
+test('fineRigaDi: CRLF se il file ne ha, altrimenti LF', () => {
+  assert.equal(fineRigaDi('a\r\nb\r\n'), '\r\n');
+  assert.equal(fineRigaDi('a\nb\n'), '\n');
+  assert.equal(fineRigaDi('a'), '\n');
+  assert.equal(fineRigaDi(leggi('supporto/index.html')), leggi('supporto/index.html').includes('\r\n') ? '\r\n' : '\n');
+});
+
+test('conFineRiga: un solo tipo di a capo in tutto il testo', () => {
+  assert.equal(conFineRiga('a\nb\r\nc\n', '\r\n'), 'a\r\nb\r\nc\r\n');
+  assert.equal(conFineRiga('a\nb\r\nc\n', '\n'), 'a\nb\nc\n');
+  const crlf = conFineRiga(renderPagina(TUTTI, VOCI), '\r\n');
+  assert.ok(!/(^|[^\r])\n/.test(crlf), 'LF senza CR');
+  assert.equal(conFineRiga(crlf, '\r\n'), crlf);
+  assert.equal(conFineRiga(crlf, '\n'), renderPagina(TUTTI, VOCI));
+  assert.throws(() => conFineRiga('a', '\r'));
 });

@@ -45,7 +45,20 @@ export function urlFaq(nome) {
 }
 
 const pathFaq = (nome) => urlFaq(nome).slice(SITE_ORIGIN.length);
-const senzaVirgolette = (s) => String(s).replace(/[«»]/g, '').trim();
+/**
+ * Toglie la coppia di «» che racchiude tutta la domanda, se c'e'; le «» interne
+ * (es. il nome di un pulsante) restano. «A» o «B» non e' una coppia esterna.
+ */
+function senzaVirgolette(s) {
+  const t = String(s).trim();
+  if (!t.startsWith('«') || !t.endsWith('»')) return t;
+  let livello = 0;
+  for (let i = 0; i < t.length; i++) {
+    if (t[i] === '«') livello++;
+    else if (t[i] === '»' && --livello === 0 && i < t.length - 1) return t;
+  }
+  return livello === 0 ? t.slice(1, -1).trim() : t;
+}
 
 function etichettaGruppo(gruppo) {
   const e = GRUPPI[gruppo];
@@ -54,6 +67,26 @@ function etichettaGruppo(gruppo) {
 }
 
 const perNumero = (voci) => [...voci].sort((a, b) => a.n - b.n);
+
+// ----- Fine riga -------------------------------------------------------------
+
+/** L'a capo usato da un file: `\r\n` se ne ha almeno uno, altrimenti `\n`. */
+export function fineRigaDi(testo) {
+  return String(testo).includes('\r\n') ? '\r\n' : '\n';
+}
+
+/**
+ * Lo stesso testo con un solo tipo di a capo. Il generatore scrive le pagine con
+ * l'a capo dei file del sito che ha accanto (nel checkout Windows con
+ * `core.autocrlf=true` e' CRLF; nel repo git restano LF).
+ * @param {string} testo
+ * @param {'\r\n' | '\n'} eol
+ */
+export function conFineRiga(testo, eol) {
+  if (eol !== '\r\n' && eol !== '\n') throw new Error(`fine riga non valido: ${JSON.stringify(eol)}`);
+  const lf = String(testo).replace(/\r\n/g, '\n');
+  return eol === '\n' ? lf : lf.replace(/\n/g, '\r\n');
+}
 
 // ----- Regole di copy -------------------------------------------------------
 
@@ -262,6 +295,40 @@ function haScreen(passo, i, nome) {
   return img;
 }
 
+// Solo un nome di file in faq/img/: niente cartelle, `..`, virgolette o maiuscole.
+const IMG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.(?:jpg|png|webp)$/;
+
+/** Controlla la forma di una voce; lancia un errore che dice cosa non va. */
+function validaVoce(v) {
+  if (!Number.isInteger(v?.n) || v.n < 1) throw new Error(`n non valido in «${v?.nome}»: ${JSON.stringify(v?.n)}`);
+  urlFaq(v.nome);
+  etichettaGruppo(v.gruppo);
+  if (!Array.isArray(v.passi) || v.passi.length === 0) throw new Error(`«${v.nome}»: nessun passo`);
+  v.passi.forEach((p, i) => {
+    if (!pieno(p?.testo)) throw new Error(`passo ${i + 1} di «${v.nome}»: senza testo`);
+    if (haScreen(p, i, v.nome) && !IMG_RE.test(p.img)) {
+      throw new Error(`passo ${i + 1} di «${v.nome}»: img non valida ${JSON.stringify(p.img)}`);
+    }
+  });
+}
+
+/**
+ * Controlla tutte le voci: ognuna ben fatta, nessun `nome` e nessun `n` ripetuti.
+ * @param {Voce[]} tutte
+ */
+export function validaVoci(tutte) {
+  if (!Array.isArray(tutte)) throw new Error('le voci FAQ devono essere un array');
+  const nomi = new Set();
+  const numeri = new Set();
+  for (const v of tutte) {
+    validaVoce(v);
+    if (nomi.has(v.nome)) throw new Error(`nome ripetuto: ${v.nome}`);
+    if (numeri.has(v.n)) throw new Error(`n ripetuto: ${v.n}`);
+    nomi.add(v.nome);
+    numeri.add(v.n);
+  }
+}
+
 function renderPasso(passo, i) {
   const nota = passo.nota ? `\n          <p class="nota">${escapeHtml(passo.nota)}</p>` : '';
   const shot = pieno(passo.img)
@@ -279,6 +346,8 @@ function renderPasso(passo, i) {
  * @param {Voce[]} tutte tutte le voci, per i link alla domanda prima e dopo
  */
 export function renderPagina(voce, tutte) {
+  validaVoci(tutte);
+  validaVoce(voce);
   const gruppo = etichettaGruppo(voce.gruppo);
   const domanda = senzaVirgolette(voce.domanda);
   const ordinate = perNumero(tutte);
@@ -330,8 +399,8 @@ ${FOOTER}`;
  * @param {Voce[]} tutte
  */
 export function renderIndice(tutte) {
+  validaVoci(tutte);
   const ordinate = perNumero(tutte);
-  ordinate.forEach((v) => etichettaGruppo(v.gruppo));
   const gruppi = Object.entries(GRUPPI)
     .map(([chiave, etichetta]) => {
       const voci = ordinate.filter((v) => v.gruppo === chiave);
