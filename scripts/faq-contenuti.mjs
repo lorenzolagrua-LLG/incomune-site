@@ -253,9 +253,15 @@ export const FAQ = [
       },
       {
         testo: 'Le notifiche sono nella campanella',
-        nota: "Con l'ingranaggio in alto a destra scegli quali ricevere: nuovi eventi, post dei preferiti, promemoria degli eventi.",
+        nota: 'Qui trovi gli avvisi di eventi e post dei tuoi preferiti.',
         img: 'preferiti-e-notifiche-2.jpg',
         alt: "La schermata Notifiche con l'avviso di un nuovo evento e l'ingranaggio delle impostazioni in alto",
+      },
+      {
+        testo: "Con l'ingranaggio scegli quali ricevere",
+        nota: 'Nuovi eventi, post dei preferiti, promemoria il giorno prima degli eventi salvati. Conferme e cancellazioni delle prenotazioni arrivano sempre.',
+        img: 'preferiti-e-notifiche-3.jpg',
+        alt: 'Le Preferenze notifiche con gli interruttori Nuovi eventi, Post dai preferiti, Promemoria eventi e Comunicazioni di InComune',
       },
     ],
   },
@@ -277,40 +283,6 @@ export const FAQ = [
       },
     ],
   },
-  // Voci 11 e 12: per ora solo testi, gli screen non ci sono ancora. Gli alt
-  // previsti per ogni passo sono in muro-qr-4-dicembre/sdd/task-3-report.md
-  // («Testi completi»); i file attesi in faq/img/ sono segnala-evento-1..3.jpg e
-  // segnala-scheda-1..3.jpg (img e alt si aggiungono insieme, passo per passo).
-  //
-  // Procedura quando arrivano gli screen (SITO = questo worktree, oggi
-  // "C:\Pjt. InComune\wt-site-faq", o il checkout del sito dopo il merge):
-  //  1. Dalla cartella C:\Pjt. InComune\muro-qr-4-dicembre, per ognuno dei 6
-  //     screen (catture adb 1080 x 2340):
-  //       node strumenti/screen.mjs ritaglia <cattura.png> segnala-evento-1 --wt "SITO" --desc "..."
-  //     (poi segnala-evento-2, -3, segnala-scheda-1, -2, -3). Scrive il PNG
-  //     1080 x 2112 in screen/, il JPG 540 x 1056 in SITO/faq/img/ e la voce in
-  //     screen/elenco.json. Controllo: node strumenti/screen.mjs verifica --wt "SITO".
-  //     Solo screen.mjs garantisce il formato: un JPG esportato a mano in un
-  //     altro formato ferma il generatore (e il test di faq/img/).
-  //  2. Qui sotto, in ognuno dei 6 passi, aggiungere insieme
-  //       img: 'segnala-evento-1.jpg', alt: '...'
-  //     con l'alt di task-3-report.md, voci 11 e 12, copiato com'e'.
-  //     Testi, note e domande non si toccano.
-  //  3. In scripts/faq-contenuti.test.mjs aggiornare SENZA_SCREEN_OGGI (oggi
-  //     [11, 12], poi []): e' l'unico punto che fissa lo stato degli screen,
-  //     gli altri test seguono i dati.
-  //  4. Dalla cartella SITO: node scripts/genera-faq.mjs
-  //     (atteso: «2 file scritti», le pagine di 11 e 12). Con i JPG copiati ma
-  //     senza img/alt, o viceversa, si ferma con exit 1 e dice cosa manca: e'
-  //     normale a meta' strada, non scrive niente.
-  //  5. Dalla cartella SITO: node --test "scripts/*.test.mjs"  (exit 0).
-  //  6. Rigenerare la stampa, dalla cartella muro-qr-4-dicembre:
-  //       node strumenti/stampa.mjs "SITO"
-  //       node --test "test/*.test.mjs"
-  //     (i test leggono il sito da FAQ_WT, di default il worktree di oggi:
-  //     dopo il merge impostare FAQ_WT=SITO. stampa.test.mjs oggi si aspetta i fogli 11 e 12 a solo testo: va
-  //     aggiornato insieme). Poi rileggere i fogli 11 e 12 nel PDF.
-  //  7. Aggiornare questo commento (le voci non sono piu' solo testi).
   {
     n: 11,
     gruppo: 'tutti',
@@ -324,14 +296,20 @@ export const FAQ = [
       {
         testo: 'Nel profilo tocca «Un evento»',
         nota: 'È sotto «Manca qualcosa in paese?».',
+        img: 'segnala-evento-1.jpg',
+        alt: "Il profilo dell'app con il riquadro Manca qualcosa in paese? e i pulsanti Un'entità e Un evento",
       },
       {
         testo: "Scegli chi organizza l'evento",
         nota: "Un'attività o un'associazione già in app, nessun organizzatore, oppure un evento privato.",
+        img: 'segnala-evento-2.jpg',
+        alt: "Il modulo Segnala un evento mancante con la scelta di chi organizza l'evento",
       },
       {
         testo: 'Compila titolo, giorno, ora e indirizzo, poi invia',
         nota: "Se ce l'hai, aggiungi la locandina. Quando il team l'ha controllato ti avvisiamo con una notifica.",
+        img: 'segnala-evento-3.jpg',
+        alt: "Il modulo con il titolo, il giorno, l'ora e l'indirizzo dell'evento",
       },
     ],
   },
@@ -348,13 +326,19 @@ export const FAQ = [
       {
         testo: "Cercala con la lente: se non c'è, tocca «Manca qualcosa? Aggiungila»",
         nota: "Oppure apri il profilo e tocca «Un'entità», sotto «Manca qualcosa in paese?».",
+        img: 'segnala-scheda-1.jpg',
+        alt: "La ricerca dell'app senza risultati, con il pulsante Manca qualcosa? Aggiungila",
       },
       {
         testo: "Scegli se è un'attività, un'associazione o una chiesa",
+        img: 'segnala-scheda-2.jpg',
+        alt: 'Il modulo Segnala entità mancante con la scelta tra Attività, Associazione e Chiesa',
       },
       {
         testo: 'Scrivi nome, indirizzo e categoria, poi invia',
         nota: "Telefono, email e social non sono obbligatori. Se l'attività è tua, spunta «Sono io e voglio gestire la scheda».",
+        img: 'segnala-scheda-3.jpg',
+        alt: 'Il modulo con il nome, l\'indirizzo e la categoria compilati',
       },
     ],
   },

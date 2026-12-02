@@ -90,10 +90,9 @@ test('FAQ: ogni voce ha uno screen per passo oppure nessuno (niente voci a metà
   }
 });
 
-// UNICO punto che fissa lo stato attuale degli screen. Quando arrivano gli screen
-// di 11 e 12 (procedura nel commento sopra la voce 11 in faq-contenuti.mjs) si
-// aggiorna solo questa lista: tutti gli altri test ricavano le attese dai dati.
-const SENZA_SCREEN_OGGI = [11, 12];
+// UNICO punto che fissa lo stato attuale degli screen: dal 2 dic 2026 tutte le
+// voci li hanno. Tutti gli altri test ricavano le attese dai dati.
+const SENZA_SCREEN_OGGI = [];
 
 test(`FAQ: voci senza screen oggi: [${SENZA_SCREEN_OGGI.join(', ')}]`, () => {
   assert.deepEqual(
