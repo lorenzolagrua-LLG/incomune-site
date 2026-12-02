@@ -96,6 +96,22 @@
     return t;
   }
 
+  // colonna destra delle sezioni e della registrazione: etichetta, domanda, passi che si accendono
+  function colonnaPassi(slide) {
+    var col = el('div', 'colonna');
+    col.appendChild(el('div', 'etichetta', slide.etichetta));
+    col.appendChild(el('h1', 'domanda serif', slide.domanda));
+    var lista = el('ol', 'passi');
+    slide.passi.forEach(function (p, n) {
+      var li = el('li', 'passo dafare');
+      li.appendChild(el('span', 'pallino', String(n + 1)));
+      li.appendChild(el('span', null, p.testo));
+      lista.appendChild(li);
+    });
+    col.appendChild(lista);
+    return col;
+  }
+
   function disegnaSlide(i) {
     var slide = DECK[i];
     // il video della slide lasciata smette di caricare e decodificare (si svuota prima di toglierlo)
@@ -116,28 +132,31 @@
       qr.appendChild(el('div', 'indirizzo', slide.qrTesto));
       nodo.appendChild(qr);
       nodo.appendChild(img('logo.svg', 'marchio'));
+    } else if (slide.tipo === 'registrazione') {
+      // il QR al posto del telefono: il telefono vero ce l'ha in mano chi presenta, i passi si accendono col clic
+      video = null;
+      var lato = el('div', 'lato-qr');
+      var scheda = el('div', 'scheda-qr');
+      scheda.appendChild(img('qr-scarica.svg'));
+      scheda.appendChild(el('div', 'indirizzo', slide.qrTesto));
+      lato.appendChild(scheda);
+      lato.appendChild(el('p', 'nota', slide.nota));
+      nodo.appendChild(lato);
+      nodo.appendChild(colonnaPassi(slide));
+      nodo.appendChild(img('logo.svg', 'marchio'));
     } else {
       nodo.appendChild(telefono(slide));
-      var col = el('div', 'colonna');
       if (slide.tipo === 'apertura') {
+        var col = el('div', 'colonna');
         // il logo grande è nel telefono: niente doppione sopra il titolo
         if (slide.schermo !== 'logo') nodo.appendChild(img('logo.svg', 'marchio-grande'));
         col.appendChild(el('h1', 'domanda serif', slide.domanda));
         col.appendChild(el('p', 'sottotitolo', slide.passi[0].testo));
+        nodo.appendChild(col);
       } else {
-        col.appendChild(el('div', 'etichetta', slide.etichetta));
-        col.appendChild(el('h1', 'domanda serif', slide.domanda));
-        var lista = el('ol', 'passi');
-        slide.passi.forEach(function (p, n) {
-          var li = el('li', 'passo dafare');
-          li.appendChild(el('span', 'pallino', String(n + 1)));
-          li.appendChild(el('span', null, p.testo));
-          lista.appendChild(li);
-        });
-        col.appendChild(lista);
         nodo.appendChild(img('logo.svg', 'marchio'));
+        nodo.appendChild(colonnaPassi(slide));
       }
-      nodo.appendChild(col);
     }
     palco.innerHTML = '';
     palco.appendChild(nodo);

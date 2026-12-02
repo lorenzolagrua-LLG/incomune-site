@@ -125,6 +125,25 @@ body.mouse-nascosto { cursor: none; }
 .chiusura .scheda-qr .indirizzo { margin-top: 26px; font-size: 40px; font-weight: 800; }
 .chiusura .marchio { filter: brightness(0) invert(1); }
 
+/* Registrazione (2 dic): QR nella zona del telefono, colonna dei passi come le sezioni */
+.registrazione .lato-qr {
+  position: absolute; left: 130px; top: 0; bottom: 0; width: 580px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.registrazione .scheda-qr {
+  padding: 62px 62px 34px; background: var(--crema); border-radius: 44px; text-align: center;
+  border: 2px solid var(--pesca);
+  box-shadow: 0 30px 70px rgba(42, 31, 24, .2), 0 4px 12px rgba(42, 31, 24, .12);
+}
+/* crema come il fondo incorporato in qr-scarica.svg. 29 moduli da ~15,4 px: 62 px attorno = 4 moduli di margine */
+.registrazione .scheda-qr img { display: block; width: 448px; height: 448px; }
+.registrazione .scheda-qr .indirizzo { margin-top: 24px; font-size: 36px; font-weight: 800; }
+.registrazione .nota { margin-top: 36px; font-size: 34px; font-weight: 700; color: var(--caffe); }
+/* il passo 4 va su due righe: interlinea stretta e pallino allineato alla prima riga
+   (4,6 px = metà della differenza fra pallino da 62 px e riga da 52,8 px: le righe singole restano centrate) */
+.registrazione .passo { align-items: flex-start; line-height: 1.2; }
+.registrazione .passo > span:last-child { padding-top: 4.6px; }
+
 /* Indicatore per le prove (?prova=1) */
 .prova {
   position: fixed; left: 12px; top: 10px; padding: 4px 10px; border-radius: 8px;

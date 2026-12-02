@@ -20,6 +20,27 @@
       ],
     },
     {
+      // 2 dic: si fa scaricare l'app a chi non ce l'ha e si spiega la registrazione facendo seguire l'app in diretta.
+      // Niente video: a sinistra il QR, i passi si accendono col clic mentre si mostra il telefono vero.
+      // Testi dei pulsanti come nell'app: landing «Crea il tuo account», poi Google / Apple / «Registrati con l'email».
+      id: 'registrazione',
+      tipo: 'registrazione',
+      etichetta: 'Scarica e registrati',
+      domanda: '«Come si comincia?»',
+      video: null,
+      qr: 'https://incomune.app/scarica/',
+      qrTesto: 'incomune.app/scarica',
+      nota: 'Gratis per iPhone e Android',
+      passi: [
+        { testo: 'Inquadra il QR e scarica l’app', segnaposto: 'Dal vivo: si inquadra il QR, si apre la pagina per scaricare l’app da App Store o Google Play.', fine: null },
+        { testo: 'Aprila e tocca «Crea il tuo account»', segnaposto: 'Dal vivo: la prima schermata dell’app e il pulsante Crea il tuo account.', fine: null },
+        { testo: 'Continua con Google, Apple o la tua email', segnaposto: 'Dal vivo: i pulsanti Continua con Google, Apple e Registrati con l’email.', fine: null },
+        // 2 dic, Lorenzo: con l'email arriva una mail di conferma, si tocca il pulsante e poi si accede con la password
+        // scelta (nell'app: «Email confermata!» e «Vai al login», app/email-confirmed.tsx)
+        { testo: 'Con l’email: conferma dal pulsante nella mail, poi accedi con la tua password', segnaposto: 'Dal vivo: il messaggio Controlla la tua email, il pulsante di conferma nella mail, Email confermata e Vai al login.', fine: null },
+      ],
+    },
+    {
       id: 'eventi',
       tipo: 'sezione',
       etichetta: 'Eventi e iscrizioni',
