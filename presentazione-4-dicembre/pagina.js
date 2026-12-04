@@ -7,6 +7,9 @@
   var inProva = /[?&]prova=1\b/.test(location.search);
   // ?fermo=1 (catture di controllo): all'apertura ferma sulla fine del passo invece che sull'inizio
   var aperturaAllaFine = /[?&]fermo=1\b/.test(location.search);
+  // ?loop=1 (rinfresco del 4 dic): la presentazione scorre da sola e ricomincia; clic e frecce non fanno nulla, F sì
+  var inLoop = /[?&]loop=1\b/.test(location.search);
+  var timerLoop = null;
 
   var pos = M.daHash(DECK, location.hash);
   var slideMostrata = -1;
@@ -203,7 +206,8 @@
     try { video.currentTime = secondi; } catch (e) { /* metadati non ancora pronti */ }
   }
 
-  function riproduci(int) {
+  // alTermine (solo nel loop): chiamata quando il passo arriva alla sua fine, se nel frattempo non è arrivato altro
+  function riproduci(int, alTermine) {
     if (!video || !int) return;
     var mio = ++gettone;
     var v = video; // la slide può cambiare mentre si aspetta: si lavora sempre su questo elemento
@@ -218,6 +222,7 @@
       if (v.currentTime >= int.a || v.ended) {
         v.pause();
         v.currentTime = int.a;
+        if (alTermine) alTermine();
         return;
       }
       if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(controlla);
@@ -226,7 +231,7 @@
     controlla();
   }
 
-  function vai(nuova, azione) {
+  function vai(nuova, azione, alTermine) {
     pos = nuova;
     gettone++; // ogni comando annulla l'attesa di fine passo del precedente, anche cambiando slide
     if (pos.s !== slideMostrata) disegnaSlide(pos.s);
@@ -234,9 +239,36 @@
     var int = M.intervallo(DECK, pos);
     allInizio = azione === 'inizio' && !!int;
     if (!int) return;
-    if (azione === 'riproduci') riproduci(int);
+    if (azione === 'riproduci') riproduci(int, alTermine);
     else if (azione === 'inizio') fermaA(int.da);
     else fermaA(int.a);
+  }
+
+  // Loop: accende il passo, aspetta la fine del suo video (o il tempo per leggere), poi la pausa, poi il passo dopo.
+  function passoLoop(nuova) {
+    clearTimeout(timerLoop);
+    var mio = null;
+    var partito = false;
+    var prosegui = function () {
+      if (partito || mio !== gettone) return;
+      partito = true;
+      clearTimeout(timerLoop);
+      timerLoop = setTimeout(function () {
+        if (mio === gettone) passoLoop(M.prossimoLoop(DECK, pos));
+      }, M.attesaLoop(DECK, pos));
+    };
+    vai(nuova, 'riproduci', prosegui);
+    mio = gettone; // dopo vai: riproduci prende un gettone suo
+    var int = M.intervallo(DECK, pos);
+    if (!int || !video) { prosegui(); return; }
+    // rete di sicurezza: un video che si blocca o non si carica non ferma il loop
+    timerLoop = setTimeout(prosegui, (int.a - int.da) * 1000 + 8000);
+  }
+
+  // best effort: lo schermo non si spegne mentre il loop gira (se il browser non lo concede, si va avanti lo stesso)
+  function tieniAcceso() {
+    if (!navigator.wakeLock || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').catch(function () {});
   }
 
   function adatta() {
@@ -257,19 +289,23 @@
       if (q && q.catch) q.catch(function () {});
       return;
     }
-    if (!r) return;
+    if (!r || inLoop) return;
     e.preventDefault();
     if (r.azione !== 'nessuna') vai(r.pos, r.azione);
   });
 
   document.addEventListener('click', function () {
+    if (inLoop) return;
     var r = M.avanti(DECK, pos, allInizio);
     if (r.azione !== 'nessuna') vai(r.pos, r.azione);
   });
 
   window.addEventListener('hashchange', function () {
     var h = M.daHash(DECK, location.hash);
-    if (h.s !== pos.s || h.p !== pos.p) vai(h, 'inizio');
+    if (h.s === pos.s && h.p === pos.p) return;
+    // nel loop un salto col link riparte da lì e il loop continua
+    if (inLoop) passoLoop(h);
+    else vai(h, 'inizio');
   });
 
   var timerMouse;
@@ -282,5 +318,12 @@
   window.addEventListener('resize', adatta);
   if (inProva) prova.hidden = false;
   adatta();
-  vai(pos, aperturaAllaFine ? 'fermo' : 'inizio');
+  if (inLoop) {
+    document.body.classList.add('mouse-nascosto');
+    tieniAcceso();
+    document.addEventListener('visibilitychange', tieniAcceso); // il blocco cade quando la scheda si nasconde
+    passoLoop(pos);
+  } else {
+    vai(pos, aperturaAllaFine ? 'fermo' : 'inizio');
+  }
 })();

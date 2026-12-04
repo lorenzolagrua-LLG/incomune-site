@@ -77,6 +77,25 @@
       ],
     },
     {
+      id: 'preferiti',
+      tipo: 'sezione',
+      etichetta: 'Preferiti e notifiche',
+      domanda: '«Non voglio perdermi niente»',
+      video: 'video/preferiti.mp4',
+      passi: [
+        { testo: 'Salvi la scheda nei preferiti', segnaposto: 'Tocco su Salva nei preferiti in una scheda.', fine: 5.56 },
+        {
+          testo: 'Ti arriva la notifica',
+          segnaposto: 'Arriva la notifica di un nuovo evento della scheda salvata.',
+          fine: 7.17,
+          // Formato reale (DB, notifiche di nuovo evento; testo da app/admin/create-event.tsx:2073), sull'evento
+          // di prova delle riprese: la stessa notifica, inserita solo per l'account di ripresa, sta nell'elenco del passo 3.
+          banner: { titolo: 'Nuovo evento', testo: '"Serata InComune" da Associazione InComune.' },
+        },
+        { testo: 'La ritrovi nelle notifiche', segnaposto: 'L’elenco delle notifiche e, da lì, l’evento.', fine: 14.03 },
+      ],
+    },
+    {
       id: 'comune',
       tipo: 'sezione',
       etichetta: 'Il Comune',
@@ -97,25 +116,6 @@
       passi: [
         { testo: 'Gli orari delle messe', segnaposto: 'La scheda di una chiesa di Novoli con gli orari delle messe.', fine: 10.64 },
         { testo: 'Gli orari del cimitero', segnaposto: 'La scheda del Cimitero Comunale: aperto o chiuso adesso, orari di apertura.', fine: 19.13 },
-      ],
-    },
-    {
-      id: 'preferiti',
-      tipo: 'sezione',
-      etichetta: 'Preferiti e notifiche',
-      domanda: '«Non voglio perdermi niente»',
-      video: 'video/preferiti.mp4',
-      passi: [
-        { testo: 'Salvi la scheda nei preferiti', segnaposto: 'Tocco su Salva nei preferiti in una scheda.', fine: 5.56 },
-        {
-          testo: 'Ti arriva la notifica',
-          segnaposto: 'Arriva la notifica di un nuovo evento della scheda salvata.',
-          fine: 7.17,
-          // Formato reale (DB, notifiche di nuovo evento; testo da app/admin/create-event.tsx:2073), sull'evento
-          // di prova delle riprese: la stessa notifica, inserita solo per l'account di ripresa, sta nell'elenco del passo 3.
-          banner: { titolo: 'Nuovo evento', testo: '"Serata InComune" da Associazione InComune.' },
-        },
-        { testo: 'La ritrovi nelle notifiche', segnaposto: 'L’elenco delle notifiche e, da lì, l’evento.', fine: 14.03 },
       ],
     },
     {
