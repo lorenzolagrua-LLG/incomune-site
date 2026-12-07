@@ -78,10 +78,11 @@ jobs:
         with:
           node-version: '24'
 
-      - name: Test del generatore e della pagina /scarica/
+      - name: Test del generatore, della pagina /scarica/ e del ponte Google
         run: |
           node --test scripts/pagine-eventi-core.test.mjs
           node --test scripts/scarica.test.mjs
+          node --test scripts/ponte-google.test.mjs
 
       - name: Copia del sito in _site
         # Tutto il repo tranne il materiale interno: .git, .github, scripts

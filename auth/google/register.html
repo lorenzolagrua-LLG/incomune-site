@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accesso con Google · InComune</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F17100">
+
+<!-- login.html e register.html sono identiche: il contesto si legge dal percorso. -->
+
+<style>
+  /* Font self-hosted (no Google CDN): IP del visitatore non inviato a Google. */
+  @font-face { font-family: 'Nunito'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/Nunito-400.ttf') format('truetype'); }
+  @font-face { font-family: 'Nunito'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/Nunito-600.ttf') format('truetype'); }
+  @font-face { font-family: 'DM Serif Display'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/DMSerifDisplay-400.ttf') format('truetype'); }
+  :root {
+    --primary: #F17100;
+    --primary-light: #F0E6D5;
+    --text: #2A1F18;
+    --text-secondary: #6B574A;
+    --bg: #FAF8F4;
+    --card: #FFFFFF;
+    --border: #D9C9B0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    padding: 24px;
+    text-align: center;
+  }
+  .container { max-width: 480px; width: 100%; }
+  .brand-logo {
+    width: 88px;
+    height: auto;
+    display: block;
+    margin: 0 auto 12px;
+  }
+  h1 {
+    font-family: 'DM Serif Display', ui-serif, Georgia, serif;
+    font-size: 30px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 16px;
+    letter-spacing: 0;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 2px 12px rgba(58, 28, 14,0.06);
+    text-align: left;
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+  p:last-child { margin-bottom: 0; }
+  .strong { color: var(--text); font-weight: 600; }
+  .cta-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 12px 22px;
+    background: var(--primary);
+    color: white;
+    text-decoration: none;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    transition: opacity 0.15s ease;
+  }
+  .btn:hover { opacity: 0.88; }
+  .spinner {
+    display: inline-block;
+    width: 28px;
+    height: 28px;
+    border: 3px solid var(--primary-light);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 8px auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .spinner { animation: none; }
+  }
+  .center { text-align: center; }
+  .hidden { display: none; }
+  .footer {
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .footer a { color: var(--primary); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+  <img src="/assets/logo-in.svg" alt="InComune" class="brand-logo" width="72" height="94">
+  <h1>Accesso con Google</h1>
+  <div class="card">
+
+    <!-- Telefono: ritorno all'app. Il pulsante resta sempre: il browser puo' chiedere un tocco. -->
+    <div id="ritorno" class="center hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <p class="strong">Stiamo tornando all'app InComune…</p>
+      <p>Se l'app non si apre da sola, tocca il pulsante qui sotto.</p>
+      <div class="cta-row">
+        <a id="torna-app" href="#" class="btn">Torna all'app</a>
+      </div>
+    </div>
+
+    <!-- Pagina aperta a mano: nessun accesso in corso -->
+    <div id="vuoto" class="hidden">
+      <p class="strong">Qui non c'è nessun accesso da completare.</p>
+      <p>Apri l'app InComune e tocca di nuovo il pulsante di Google.</p>
+    </div>
+
+    <!-- Computer o dispositivo non riconosciuto -->
+    <div id="altro" class="hidden">
+      <p class="strong">L'accesso si completa sul telefono.</p>
+      <p>Apri l'app InComune sul telefono e tocca di nuovo il pulsante di Google.</p>
+    </div>
+
+    <noscript>
+      <p class="strong">Qui non c'è nessun accesso da completare.</p>
+      <p>Apri l'app InComune e tocca di nuovo il pulsante di Google.</p>
+    </noscript>
+
+  </div>
+  <div class="footer">
+    <a href="/">incomune.app</a> · <a href="mailto:info@incomune.app">info@incomune.app</a>
+  </div>
+</div>
+
+<script>
+/* ponteGoogle */
+// Android: l'intent riconsegna all'app lo stesso indirizzo di questa pagina, l'unico
+// che l'app accetta per completare l'accesso (lo scheme incomune: lo perderebbe).
+// La query passa com'e'; il fragment no, perche' il suo posto lo prende #Intent.
+function ponteGoogle(pathname, search, userAgent) {
+  var context = /\/register(\/|\.html)?$/.test(pathname) ? 'register' : 'login';
+  if (!/[?&](code|error)=/.test(search)) return { kind: 'vuoto', href: null };
+  if (/Android/i.test(userAgent)) {
+    return {
+      kind: 'android',
+      href: 'intent://incomune.app/auth/google/' + context + search + '#Intent;scheme=https;package=app.incomune;end'
+    };
+  }
+  if (/iPhone|iPad|iPod/i.test(userAgent)) {
+    return { kind: 'ios', href: 'incomune:///' + context + search };
+  }
+  return { kind: 'altro', href: null };
+}
+
+(function() {
+  var esito = ponteGoogle(window.location.pathname, window.location.search, navigator.userAgent);
+  document.getElementById(esito.href ? 'ritorno' : esito.kind).classList.remove('hidden');
+  if (!esito.href) return;
+  document.getElementById('torna-app').href = esito.href;
+  // Un solo tentativo automatico: se il browser lo blocca, c'e' il pulsante.
+  window.location.href = esito.href;
+})();
+</script>
+</body>
+</html>
