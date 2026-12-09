@@ -186,10 +186,10 @@
          da #no-token: qui l'account con ogni probabilità esiste già, quindi
          "registrati di nuovo" sarebbe un consiglio sbagliato. -->
     <div id="link-error" class="hidden">
-      <p class="strong">Questo link non è più valido.</p>
-      <p>Può essere già stato usato oppure essere scaduto. Se avevi già confermato l'email, apri l'app InComune e accedi normalmente.</p>
-      <p>Se hai chiesto un nuovo link, usa quello dell'email più recente: i precedenti non valgono più.</p>
-      <p>Se invece non riesci ad accedere, richiedi un nuovo link dall'app o scrivi a info@incomune.app.</p>
+      <p class="strong">Probabilmente la tua email è già confermata.</p>
+      <p>Questo link è già stato aperto. Succede anche quando la casella di posta, spesso quella di lavoro, controlla i link in automatico appena arriva l'email: in quel caso la conferma è già avvenuta.</p>
+      <p>Apri l'app InComune e accedi con l'email e la password che hai scelto. Se l'app ti dice che l'email non è ancora confermata, da lì puoi chiedere un nuovo link: vale solo quello dell'email più recente.</p>
+      <p>Se non riesci ad accedere, scrivi a info@incomune.app.</p>
       <div class="cta-row">
         <a id="open-app-error-btn" href="#" class="btn">Apri InComune</a>
       </div>
@@ -244,7 +244,10 @@
   // il fallback a 2200 ms mostrava "La tua email è stata confermata!" anche
   // qui), ma il link viene comunque passato all'app, che mostra il suo alert.
   if (hasError) {
-    setTitle('Link non valido');
+    // Il caso piu' frequente e' il link gia' consumato dalla scansione
+    // automatica della casella (es. Safe Links di Microsoft Defender, 9 dic
+    // 2026): l'account e' confermato, quindi niente titolo che suoni come guasto.
+    setTitle('Link già usato');
     show('link-error');
     var errorBtn = document.getElementById('open-app-error-btn');
     if (isMobile) {
