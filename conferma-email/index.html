@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Conferma la tua email · InComune</title>
+<meta name="description" content="Conferma il tuo indirizzo email per completare la registrazione a InComune.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="theme-color" content="#F17100">
+
+<!--
+  Pagina intermedia del link di conferma della registrazione (9 dic 2026).
+
+  PERCHE' ESISTE
+  Le caselle con scansione automatica dei link (Safe Links di Microsoft Defender
+  e simili, tipiche delle caselle di lavoro) aprono il link della mail pochi
+  secondi dopo l'arrivo. Il link di Supabase e' monouso: aprirlo conferma
+  l'account e lo consuma, e la persona che lo tocca dopo vede «link non valido»
+  su un account gia' confermato. E' la limitazione «Email prefetching» della
+  documentazione di Supabase (guides/auth/auth-email-templates), opzione 2:
+  il link della mail porta qui e la conferma parte solo al tocco del bottone.
+
+  FORMATO
+  Modello «Confirm signup» su Supabase:
+    https://incomune.app/conferma-email/#u={{ .ConfirmationURL }}
+  L'indirizzo di conferma sta nel FRAGMENT: non arriva a nessun server (ne' a
+  questo ne' agli scanner che scaricano la pagina) e non finisce nei log.
+
+  SICUREZZA
+  Si naviga SOLO verso l'endpoint di verifica di auth.incomune.app con
+  type=signup: qualunque altro indirizzo nel fragment viene ignorato, cosi'
+  la pagina non diventa un redirect aperto sotto il nostro dominio.
+
+  Percorso volutamente FUORI dai link universali dell'app
+  (.well-known/apple-app-site-association): deve restare nel browser anche su
+  iPhone con l'app installata. Il dopo-conferma resta quello di sempre
+  (/email-confirmed, che apre l'app).
+-->
+
+<style>
+  /* Font self-hosted (no Google CDN): IP del visitatore non inviato a Google. */
+  @font-face { font-family: 'Nunito'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/Nunito-400.ttf') format('truetype'); }
+  @font-face { font-family: 'Nunito'; font-style: normal; font-weight: 600; font-display: swap; src: url('/assets/fonts/Nunito-600.ttf') format('truetype'); }
+  @font-face { font-family: 'DM Serif Display'; font-style: normal; font-weight: 400; font-display: swap; src: url('/assets/fonts/DMSerifDisplay-400.ttf') format('truetype'); }
+  :root {
+    --primary: #F17100;
+    --primary-light: #F0E6D5;
+    --text: #2A1F18;
+    --text-secondary: #6B574A;
+    --bg: #FAF8F4;
+    --card: #FFFFFF;
+    --border: #D9C9B0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Nunito', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    -webkit-font-smoothing: antialiased;
+    padding: 24px;
+    text-align: center;
+  }
+  .container { max-width: 480px; width: 100%; }
+  .brand-logo {
+    width: 88px;
+    height: auto;
+    display: block;
+    margin: 0 auto 12px;
+  }
+  h1 {
+    font-family: 'DM Serif Display', ui-serif, Georgia, serif;
+    font-size: 30px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 16px;
+    letter-spacing: 0;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 24px;
+    box-shadow: 0 2px 12px rgba(58, 28, 14,0.06);
+    text-align: left;
+  }
+  p {
+    font-size: 16px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+  p:last-child { margin-bottom: 0; }
+  .strong { color: var(--text); font-weight: 600; }
+  .cta-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 20px;
+  }
+  .btn {
+    display: inline-block;
+    padding: 14px 26px;
+    background: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 999px;
+    font-family: inherit;
+    font-weight: 600;
+    font-size: 16px;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: opacity 0.15s ease;
+  }
+  .btn:hover { opacity: 0.88; }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+  .hidden { display: none; }
+  .footer {
+    margin-top: 28px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .footer a { color: var(--primary); text-decoration: none; }
+  .footer a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="container">
+  <img src="/assets/logo-in.svg" alt="InComune" class="brand-logo" width="72" height="94">
+  <h1 id="page-title">Conferma la tua email</h1>
+  <div class="card">
+
+    <!-- Link valido: la conferma parte solo dal bottone -->
+    <div id="confirm" class="hidden">
+      <p class="strong">Ci sei quasi.</p>
+      <p>Tocca il bottone qui sotto per confermare il tuo indirizzo email e completare la registrazione a InComune.</p>
+      <div class="cta-row">
+        <button id="confirm-btn" type="button" class="btn">Conferma la mia email</button>
+      </div>
+    </div>
+
+    <!-- Link incompleto o non nostro -->
+    <div id="bad-link" class="hidden">
+      <p class="strong">Questo link non è completo.</p>
+      <p>Apri di nuovo l'email di conferma e tocca il link da lì, senza copiarlo a mano.</p>
+      <p>Se hai già confermato l'email, apri l'app InComune e accedi con l'email e la password che hai scelto.</p>
+      <p>Se non riesci ad accedere, scrivi a info@incomune.app.</p>
+    </div>
+
+    <noscript>
+      <p class="strong">Per confermare l'email serve JavaScript.</p>
+      <p>Attivalo nel browser e riapri il link, oppure apri il link dell'email da un altro browser.</p>
+    </noscript>
+
+  </div>
+  <div class="footer">
+    <a href="/">incomune.app</a> · <a href="mailto:info@incomune.app">info@incomune.app</a>
+  </div>
+</div>
+
+<script>
+(function() {
+  var VERIFY_ORIGIN = 'https://auth.incomune.app';
+  var VERIFY_PATH = '/auth/v1/verify';
+
+  function show(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.remove('hidden');
+  }
+
+  // Accetta solo l'endpoint di verifica di auth.incomune.app, tipo signup, con
+  // un token. Restituisce l'URL da aprire oppure null.
+  function parseVerifyUrl(raw) {
+    var url;
+    try { url = new URL(raw); } catch (e) { return null; }
+    if (url.origin !== VERIFY_ORIGIN) return null;
+    if (url.pathname !== VERIFY_PATH) return null;
+    if (url.searchParams.get('type') !== 'signup') return null;
+    if (!url.searchParams.get('token')) return null;
+    return url.href;
+  }
+
+  // Il fragment e' `#u=<indirizzo di conferma>`. L'indirizzo puo' arrivare in
+  // chiaro (con i suoi `?` e `&`, che restano tutti dentro al fragment) oppure
+  // percent-encoded, a seconda di come il modello lo scrive e di come il
+  // client di posta lo riporta: si provano entrambe le forme.
+  var hash = window.location.hash || '';
+  var raw = hash.indexOf('#u=') === 0 ? hash.slice(3) : '';
+  var target = raw ? parseVerifyUrl(raw) : null;
+  if (!target && raw) {
+    try { target = parseVerifyUrl(decodeURIComponent(raw)); } catch (e) { target = null; }
+  }
+
+  if (!target) {
+    document.getElementById('page-title').textContent = 'Link non completo';
+    document.title = 'Link non completo · InComune';
+    show('bad-link');
+    return;
+  }
+
+  show('confirm');
+  var btn = document.getElementById('confirm-btn');
+  btn.addEventListener('click', function() {
+    btn.disabled = true;
+    btn.textContent = 'Conferma in corso…';
+    window.location.href = target;
+  });
+})();
+</script>
+</body>
+</html>
